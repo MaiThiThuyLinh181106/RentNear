@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "RentNear – Chính sách cọc, h�
 export default function PolicyPage() {
   const sorted = [...items].sort((a, b) => b.retailPrice - a.retailPrice);
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-slate-50 shadow-xl md:my-6 md:min-h-[calc(100dvh-3rem)] md:rounded-[2rem]">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-slate-50 shadow-xl md:my-6 md:min-h-[calc(100dvh-3rem)] md:rounded-[2rem] lg:max-w-3xl">
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-gray-200 bg-white/95 px-4 py-3 backdrop-blur md:rounded-t-[2rem]">
         <Link href="/" className="text-sm font-medium text-brand-700">
           ‹ RentNear

@@ -54,8 +54,8 @@ export function StationFinder() {
   }
 
   return (
-    <main className="flex flex-1 flex-col">
-      <div className="relative h-72 w-full shrink-0 bg-slate-200">
+    <main className="flex flex-1 flex-col lg:mx-auto lg:grid lg:w-full lg:max-w-6xl lg:flex-none lg:grid-cols-[1fr_420px] lg:items-start lg:gap-8 lg:px-8 lg:py-10">
+      <div className="relative h-72 w-full shrink-0 bg-slate-200 lg:sticky lg:top-32 lg:h-[min(620px,calc(100dvh-10rem))] lg:overflow-hidden lg:rounded-3xl lg:ring-1 lg:ring-slate-200">
         {hydrated ? (
           <StationMap stations={stations} selectedId={selectedId} user={user} onSelect={(id) => setFocus(id)} />
         ) : null}
@@ -70,9 +70,9 @@ export function StationFinder() {
         </button>
       </div>
 
-      <div className="-mt-4 flex flex-1 flex-col gap-3 rounded-t-3xl bg-slate-50 px-4 pb-6 pt-5 relative z-[400]">
+      <div className="-mt-4 flex flex-1 flex-col gap-3 rounded-t-3xl bg-slate-50 px-4 pb-6 pt-5 relative z-[400] lg:mt-0 lg:rounded-none lg:bg-transparent lg:p-0">
         <div>
-          <h2 className="text-lg font-semibold">Trạm tủ RentNear tại Hà Nội</h2>
+          <h2 className="text-lg font-semibold lg:text-3xl lg:font-bold lg:text-brand-900">Trạm tủ RentNear tại Hà Nội</h2>
           <p className="text-sm text-slate-500">
             {geo === "found"
               ? "Đã xếp theo khoảng cách từ vị trí của bạn."

@@ -20,7 +20,7 @@ export function BottomNav() {
       : pathname.startsWith(href);
 
   return (
-    <nav className="sticky bottom-0 z-20 grid grid-cols-5 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <nav className="sticky bottom-0 z-20 grid grid-cols-5 lg:hidden border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       {tabs.map(({ href, label, Icon }) => {
         const active = isActive(href);
         return (

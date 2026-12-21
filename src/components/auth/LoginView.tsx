@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LockerArt } from "@/components/site/LockerArt";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -116,10 +117,10 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
   const isAdmin = mode === "admin";
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-slate-50 shadow-xl md:my-6 md:min-h-[calc(100dvh-3rem)] md:overflow-hidden md:rounded-[2rem]">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-slate-50 shadow-xl md:my-6 md:min-h-[calc(100dvh-3rem)] md:overflow-hidden md:rounded-[2rem] lg:my-0 lg:grid lg:min-h-dvh lg:max-w-none lg:grid-cols-2 lg:rounded-none lg:bg-white lg:shadow-none">
       {step === "otp" ? <SmsBanner code={otp} /> : null}
 
-      <header className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 px-6 pb-16 pt-[calc(env(safe-area-inset-top)+2.5rem)] text-white">
+      <header className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 px-6 pb-16 pt-[calc(env(safe-area-inset-top)+2.5rem)] text-white lg:flex lg:flex-col lg:justify-center lg:px-16 lg:py-16">
         <div className="pointer-events-none absolute -right-10 -top-10 size-44 rounded-full bg-white/10" />
         <div className="pointer-events-none absolute -bottom-16 left-10 size-40 rounded-full bg-white/10" />
         <div className="relative flex items-center gap-2">
@@ -127,7 +128,7 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
           <span className="font-display text-2xl font-bold">RentNear</span>
           <span className="ml-auto rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-950">DEMO</span>
         </div>
-        <h1 className="relative mt-6 text-2xl font-bold leading-snug">
+        <h1 className="relative mt-6 text-2xl font-bold leading-snug lg:mt-12 lg:max-w-lg lg:text-5xl lg:leading-tight">
           {isAdmin ? "Trang quản trị doanh nghiệp" : "Cần là có, ngay trong khu nhà bạn"}
         </h1>
         <p className="relative mt-1 text-sm text-white/85">
@@ -135,10 +136,22 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
             ? "Theo dõi doanh thu, lợi nhuận, công suất đồ và bảo trì của 4 trạm tủ."
             : "Thuê đồ tiện ích từ tủ thông minh ở sảnh chung cư, trả xong là hoàn cọc."}
         </p>
+        {!isAdmin ? (
+          <>
+            <ul className="relative mt-8 hidden space-y-2 text-white/90 lg:block">
+              <li>✓ Hơn 30 món đồ: máy hút bụi, lều cắm trại, máy chiếu, nồi lẩu…</li>
+              <li>✓ Tủ mở 24/7 ngay sảnh tòa nhà, lấy đồ trong 5 phút</li>
+              <li>✓ Trả đồ là hoàn cọc ngay vào ví</li>
+            </ul>
+            <div className="relative mt-10 hidden max-w-md rounded-[2rem] bg-white/95 p-6 shadow-2xl shadow-brand-900/30 lg:block">
+              <LockerArt className="w-full" />
+            </div>
+          </>
+        ) : null}
       </header>
 
-      <main className="relative z-10 -mt-10 flex flex-1 flex-col px-4 pb-6">
-        <section className="rounded-3xl bg-white p-5 shadow-lg shadow-brand-900/5">
+      <main className="relative z-10 -mt-10 flex flex-1 flex-col px-4 pb-6 lg:mt-0 lg:justify-center lg:px-16 lg:py-12">
+        <section className="rounded-3xl bg-white p-5 shadow-lg shadow-brand-900/5 lg:mx-auto lg:w-full lg:max-w-md lg:p-8 lg:shadow-none lg:ring-1 lg:ring-slate-200">
           {step === "form" ? (
             <form onSubmit={sendOtp} className="flex flex-col gap-4">
               {isAdmin ? (
@@ -264,13 +277,13 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
           )}
         </section>
 
-        <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-500">
+        <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-500 lg:mx-auto lg:max-w-md">
           Bản demo: không gửi SMS thật, tài khoản chỉ lưu trên trình duyệt này.
           <br />
           Đổi máy hoặc trình duyệt khác thì cần đăng ký lại.
         </p>
 
-        <div className="mt-auto pt-6 text-center text-xs">
+        <div className="mt-auto pt-6 text-center text-xs lg:mt-6">
           {isAdmin ? (
             <Link href="/" className="text-slate-500 underline">
               ← Về app thuê đồ

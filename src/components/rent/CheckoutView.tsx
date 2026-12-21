@@ -218,7 +218,7 @@ export function CheckoutView() {
 
       {error ? <p className="mx-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
 
-      <div className="sticky bottom-[57px] mt-auto border-t border-gray-200 bg-white p-3">
+      <div className="sticky bottom-[57px] mt-auto lg:bottom-0 border-t border-gray-200 bg-white p-3">
         <button
           type="button"
           onClick={pay}
