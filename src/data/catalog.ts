@@ -216,10 +216,6 @@ export function getCategory(slug: string) {
   return categories.find((c) => c.slug === slug);
 }
 
-export function itemsByCategory(slug: CategorySlug) {
-  return items.filter((i) => i.category === slug);
-}
-
 export function formatVND(amount: number) {
   return amount.toLocaleString("vi-VN") + "đ";
 }
