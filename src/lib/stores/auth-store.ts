@@ -162,10 +162,6 @@ export function saveIdCard(photo: string) {
   updateCurrent((u) => ({ ...u, idCard: { photo, at: Date.now() } }));
 }
 
-export function userById(id: string) {
-  return read().users.find((u) => u.id === id) ?? null;
-}
-
 export function login(phone: string): User | null {
   const s = read();
   const user = s.users.find((u) => u.phone === phone);

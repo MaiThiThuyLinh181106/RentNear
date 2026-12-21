@@ -43,16 +43,6 @@ export const DEPOSIT_TIERS = [
   { tier: "cao-cap", name: "Cao cấp", upTo: Infinity, rate: 0.7, rateLabel: "70%", label: "Từ 2 triệu đồng trở lên" },
 ] as const;
 
-/** Phân khúc cọc của một món hoặc combo theo giá mua mới. */
-export function depositTier(retailPrice: number) {
-  return DEPOSIT_TIERS.find((t) => retailPrice < t.upTo) ?? DEPOSIT_TIERS[DEPOSIT_TIERS.length - 1];
-}
-
-/** Tiền cọc = giá mua mới × tỷ lệ cọc của phân khúc. */
-export function depositFor(retailPrice: number) {
-  return Math.round(retailPrice * depositTier(retailPrice).rate);
-}
-
 export function needsIdCheck(item: Pick<Valued, "retailPrice">) {
   return item.retailPrice > POLICY.idCheckOver;
 }

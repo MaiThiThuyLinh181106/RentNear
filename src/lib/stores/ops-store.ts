@@ -223,7 +223,3 @@ export function finishRepair(id: string) {
 export function markServiced(stationId: string, lockerId: number) {
   update((s) => ({ ...s, services: { ...s.services, [unitKey(stationId, lockerId)]: Date.now() } }));
 }
-
-export function resetOps() {
-  setState(initialState(Date.now()));
-}
