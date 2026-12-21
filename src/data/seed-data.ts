@@ -10,7 +10,7 @@
  * đơn đông vào tối ngày thường và cuối tuần.
  */
 
-import { combos, getItem, items, stations, type CategorySlug } from "@/data/catalog";
+import { cheaperCombos, combos, getItem, items, stations, type CategorySlug } from "@/data/catalog";
 import { protectionFee } from "@/data/policy";
 import { splitTotal } from "@/lib/pricing";
 import type { OrderLine, OrderStatus, PayMethod, Photo } from "@/lib/stores/demo-store";
@@ -150,9 +150,9 @@ const DAYS_DIST: [number, number][] = [
 
 /**
  * Đơn/ngày ở trạm có hệ số 1 (khoảng 3.000 hộ). Chỉnh theo bảng giá thuê mới (giá mỗi ngày cao hơn trước) để lợi nhuận
- * mẫu mỗi trạm vẫn khoảng 30–70 triệu/tháng: ~170 đơn, ~230 lượt đồ mỗi tháng.
+ * mẫu mỗi trạm vẫn khoảng 30–70 triệu/tháng: ~250 đơn, ~330 lượt đồ mỗi tháng.
  */
-const BASE_ORDERS_PER_DAY = 5.7;
+const BASE_ORDERS_PER_DAY = 7.5;
 
 function localDayStart(ts: number) {
   const d = new Date(ts);
@@ -191,7 +191,7 @@ function generate(now: number): SeedDataset {
     const pool = Math.round(station.households * 0.12);
 
     const itemWeights: [string, number][] = items.map((it) => [it.id, (it.popular ? 1.5 : 1) * pref[it.category] * (0.6 + 0.3 * it.stock)]);
-    const comboWeights: [string, number][] = combos.map((c) => [c.id, pref[c.category]]);
+    const comboWeights: [string, number][] = cheaperCombos.map((c) => [c.id, pref[c.category]]);
 
     const unitRand = mulberry32(9001 + si * 131);
     for (const l of lockers) {
