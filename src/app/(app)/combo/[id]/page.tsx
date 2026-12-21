@@ -19,6 +19,7 @@ export default async function ComboPage({ params }: PageProps<"/combo/[id]">) {
   const full = comboFullPrice(combo);
   const price = combo.pricePerDay;
   const deposit = combo.deposit;
+  const saving = comboSaving(combo);
 
   return (
     <>
@@ -35,13 +36,16 @@ export default async function ComboPage({ params }: PageProps<"/combo/[id]">) {
 
         <div className="flex flex-1 flex-col lg:gap-4">
         <section className="flex flex-col gap-1 bg-white p-4 lg:p-0">
-          <p className="text-xs text-gray-500">Combo {getCategory(combo.category)?.name.toLowerCase()} · rẻ hơn thuê lẻ {comboSaving(combo).toLocaleString("vi-VN")}%</p>
+          <p className="text-xs text-gray-500">
+            Combo {getCategory(combo.category)?.name.toLowerCase()}
+            {saving > 0 ? ` · rẻ hơn thuê lẻ ${saving.toLocaleString("vi-VN")}%` : ""}
+          </p>
           <h2 className="text-lg font-semibold lg:text-4xl lg:font-bold lg:text-brand-900">{combo.name}</h2>
           <p className="text-sm text-gray-600">{combo.tagline}</p>
           <p className="mt-1 text-xl font-bold text-brand-600 lg:mt-2 lg:text-3xl">
             {formatVND(price)}
             <span className="text-sm font-normal text-gray-500"> / ngày</span>{" "}
-            <span className="text-sm font-normal text-gray-400 line-through">{formatVND(full)}</span>
+            {saving > 0 ? <span className="text-sm font-normal text-gray-400 line-through">{formatVND(full)}</span> : null}
           </p>
           <p className="text-sm text-gray-600">Đặt cọc cả combo {formatVND(deposit)} · hoàn tự động khi trả đồ</p>
         </section>

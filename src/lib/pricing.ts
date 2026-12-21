@@ -73,14 +73,19 @@ export function quote(input: QuoteInput): Quote {
 
   const lines: QuoteLine[] = [];
   picked.forEach((item, idx) => {
-    const base = item.pricePerDay * days;
+    // Combo rẻ hơn thuê lẻ: giá gốc là giá lẻ, phần chênh hiện thành ưu đãi.
+    // Combo không rẻ hơn: giá gốc là chính giá combo, không có ưu đãi combo.
+    const comboCheaper = comboOn && combo!.pricePerDay < comboFullPrice(combo!);
+    const base = comboOn && !comboCheaper ? comboRent[idx] : item.pricePerDay * days;
     let remaining = base;
     const notes: string[] = [];
 
     if (comboOn) {
       remaining = comboRent[idx];
       notes.push("Giá combo");
-      perks.add(`${combo!.name}: ${formatVND(combo!.pricePerDay)}/ngày thay vì ${formatVND(comboFullPrice(combo!))}`);
+      if (comboCheaper) {
+        perks.add(`${combo!.name}: ${formatVND(combo!.pricePerDay)}/ngày thay vì ${formatVND(comboFullPrice(combo!))}`);
+      }
     }
 
     if (input.firstFree) {
