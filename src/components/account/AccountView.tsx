@@ -87,8 +87,8 @@ export function AccountView() {
       <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
         <p className="font-semibold text-amber-900">⭐ Gói Hội viên {formatVND(MEMBERSHIP.price)}/tháng</p>
         <ul className="mt-2 space-y-1 text-sm text-amber-900">
-          <li>• {MEMBERSHIP.freeRentals} lượt thuê đồ phổ thông miễn phí (mỗi lượt 1 ngày)</li>
-          <li>• Giảm {MEMBERSHIP.premiumDiscount * 100}% tiền thuê đồ cao cấp</li>
+          <li>• {MEMBERSHIP.freeRentals} lượt thuê đồ Phổ thông, Trung cấp miễn phí (mỗi lượt 1 ngày)</li>
+          <li>• Giảm {MEMBERSHIP.premiumDiscount * 100}% tiền thuê đồ Cao cấp</li>
         </ul>
         {member && state.memberUntil ? (
           <p className="mt-3 rounded-xl bg-white p-3 text-sm">

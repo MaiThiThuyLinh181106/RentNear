@@ -39,15 +39,16 @@ Nút **Tìm tủ gần tôi** dùng định vị của trình duyệt để xế
 
 Bảng phí công khai ở trang `/chinh-sach` (đọc được cả khi chưa đăng nhập). Các con số nằm trong `src/data/policy.ts`.
 
-- **Cọc theo giá trị món:** dưới 1 triệu cọc 50%, 1–3 triệu cọc 60%, từ 3 triệu cọc 80% (máy chiếu 4 triệu, máy ảnh 12 triệu).
+- **Bảng giá:** 34 món trong 5 nhóm và 16 combo, theo bảng giá RentNear (giá thuê/ngày, giá mua mới, tiền cọc) trong `src/data/catalog.ts`.
+- **Cọc theo phân khúc giá mua mới:** Phổ thông dưới 1 triệu 0–20%, Trung cấp 1 đến dưới 2 triệu 30%, Cao cấp từ 2 triệu 70%. Tiền cọc = giá mua mới × tỷ lệ cọc; combo tính theo tổng giá mua mới.
 - **Xác minh:** OTP số điện thoại khi đăng ký. Món trên 1 triệu chụp thêm CCCD một lần (bản demo: ảnh chỉ lưu trên trình duyệt). Khi đăng ký, khách đồng ý bồi thường theo bảng phí và cho lưu số điện thoại, ảnh CCCD chỉ để liên hệ bồi thường (Nghị định 13/2023/NĐ-CP).
 - **Tài khoản mới** thuê 1 món một lúc, cho tới lần trả đúng hạn đầu tiên.
 - **Trả đồ là hoàn cọc ngay.** Trễ hạn: sau 1 giờ ân hạn, mỗi ngày trễ tính bằng giá thuê 1 ngày, trừ vào cọc.
 - **Quá 3 ngày chưa trả:** coi như mất, giữ toàn bộ cọc, thu phần chênh đến giá trị món, khoá tài khoản tới khi trả xong.
 - **Hỏng đồ:** nhân viên chấm mức ở tab Bảo trì. Hao mòn miễn phí, hỏng nhẹ 10/20/30% cọc, hỏng nặng tối đa bằng giá trị món. Khách thấy khoản cần trả trong mục Đơn thuê.
-- **Gói bảo vệ** 5.000đ (phổ thông) hoặc 10.000đ (cao cấp) mỗi món mỗi lượt: miễn phí khi hỏng nhẹ.
+- **Gói bảo vệ** 5.000đ (Phổ thông, Trung cấp) hoặc 10.000đ (Cao cấp) mỗi món mỗi lượt: miễn phí khi hỏng nhẹ.
 - **Quỹ dự phòng** 4% doanh thu, tính vào chi phí ở trang Tổng quan.
-- Ví demo bắt đầu với 5.000.000đ để đủ cọc món đắt.
+- Ví demo bắt đầu với 20.000.000đ để đủ cọc món đắt nhất (máy ảnh 14 triệu).
 
 Thử quy trình trễ hạn: tài khoản khách thuê và lấy đồ, rồi đăng nhập Admin (cùng trình duyệt), tab Bảo trì, thẻ "Khách đang thuê" có nút giả lập trễ 1 ngày hoặc quá hạn 4 ngày. Bấm ảnh ở hàng chờ kiểm tra để xem ảnh lúc nhận, lúc trả và gọi, nhắn tin, Zalo cho khách.
 
@@ -56,7 +57,7 @@ Thử quy trình trễ hạn: tài khoản khách thuê và lấy đồ, rồi �
 Vào `/admin`, đăng nhập bằng số **0900 000 000** (OTP cũng hiện trên màn hình). Có 3 tab:
 
 1. **Tổng quan:** tiền vào (tiền thuê, gói hội viên, bán chéo vật tư), tiền ra (chia sẻ 15% cho BQL,
-   phí cổng thanh toán 1,1%, vệ sinh 8.000đ/lượt, giá vốn vật tư 60%, chi phí cố định 13,4 triệu/trạm/tháng,
+   phí cổng thanh toán 1,1%, vệ sinh 8.000đ/lượt, giá vốn vật tư 60%, chi phí cố định 15,3 triệu/trạm/tháng,
    sửa chữa), lợi nhuận, so sánh kỳ trước; tiền cọc tách riêng khỏi doanh thu; tỷ lệ sử dụng đồ, trạm và
    món thuê nhiều nhất, giờ cao điểm, đơn quá hạn và gợi ý tối ưu lợi nhuận. Lọc theo 7/30/90 ngày và theo trạm.
    Biểu đồ: cột doanh thu/chi phí kèm đường lợi nhuận, cột nhóm lợi nhuận từng trạm theo tháng (nền mục tiêu

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
 import { RentSheet } from "@/components/rent/RentSheet";
-import { formatVND, getCategory, getItem, items, MEMBERSHIP, rentalsToBreakEven } from "@/data/catalog";
+import { formatVND, getCategory, getItem, items, MEMBERSHIP, rentalsToBreakEven, TIER_LABEL } from "@/data/catalog";
 import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 export function generateStaticParams() {
@@ -38,7 +38,7 @@ export default async function ItemPage({ params }: PageProps<"/item/[id]">) {
             <span className="text-sm font-normal text-gray-500"> / ngày</span>
           </p>
           <p className="text-sm text-gray-600">
-            Đặt cọc {formatVND(item.deposit)} · hoàn tự động khi trả đồ
+            Đặt cọc {formatVND(item.deposit)} ({TIER_LABEL[item.tier]}) · hoàn tự động khi trả đồ
           </p>
           <p className="text-sm text-gray-600">
             Còn {item.stock} chiếc tại trạm · ngăn cỡ {item.lockerSize}
@@ -69,10 +69,10 @@ export default async function ItemPage({ params }: PageProps<"/item/[id]">) {
           </p>
           {item.tier === "cao-cap" ? (
             <p className="mt-2 text-xs text-amber-800">
-              Hội viên được giảm {MEMBERSHIP.premiumDiscount * 100}% cho đồ cao cấp.
+              Hội viên được giảm {MEMBERSHIP.premiumDiscount * 100}% cho đồ Cao cấp.
             </p>
           ) : (
-            <p className="mt-2 text-xs text-gray-500">Đồ phổ thông: dùng lượt thuê trong gói Hội viên.</p>
+            <p className="mt-2 text-xs text-gray-500">Đồ {TIER_LABEL[item.tier]}: dùng lượt thuê trong gói Hội viên.</p>
           )}
         </section>
 

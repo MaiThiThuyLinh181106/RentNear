@@ -36,7 +36,7 @@ export function PromoBanner() {
       <Link href="/account" className="block rounded-2xl border border-amber-200 bg-amber-50 p-4">
         <p className="font-semibold text-amber-900">⭐ Gói Hội viên {formatVND(MEMBERSHIP.price)}/tháng</p>
         <p className="mt-1 text-sm text-amber-800">
-          {MEMBERSHIP.freeRentals} lượt thuê đồ phổ thông + giảm {MEMBERSHIP.premiumDiscount * 100}% đồ cao cấp.
+          {MEMBERSHIP.freeRentals} lượt thuê đồ Phổ thông, Trung cấp + giảm {MEMBERSHIP.premiumDiscount * 100}% đồ Cao cấp.
         </p>
       </Link>
     );

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { formatVND, items } from "@/data/catalog";
+import { combos, formatVND, items, TIER_LABEL } from "@/data/catalog";
 import { DAMAGE_LEVELS, DEPOSIT_TIERS, POLICY } from "@/data/policy";
 
 export const metadata: Metadata = { title: "RentNear – Chính sách cọc, hỏng và mất đồ" };
@@ -23,20 +23,22 @@ export default function PolicyPage() {
           RentNear giữ cọc vì lúc đó đồ chưa về tủ.
         </p>
 
-        <Section title="1. Tiền cọc theo giá trị từng món">
-          <p>Món càng đắt thì cọc càng gần giá trị món. Cọc được làm tròn tới 50.000đ.</p>
+        <Section title="1. Tiền cọc theo phân khúc">
+          <p>Tiền cọc = giá mua mới × tỷ lệ cọc của phân khúc. Combo tính theo tổng giá mua mới của các món trong combo.</p>
           <table className="mt-2 w-full text-left text-xs">
             <thead className="text-gray-500">
               <tr>
-                <th className="py-1 font-medium">Giá trị món</th>
-                <th className="py-1 text-right font-medium">Cọc</th>
+                <th className="py-1 font-medium">Phân khúc</th>
+                <th className="py-1 font-medium">Giá mua mới</th>
+                <th className="py-1 text-right font-medium">Tỷ lệ cọc</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {DEPOSIT_TIERS.map((t) => (
                 <tr key={t.label}>
+                  <td className="py-1.5 font-medium">{t.name}</td>
                   <td className="py-1.5">{t.label}</td>
-                  <td className="py-1.5 text-right font-semibold">{Math.round(t.rate * 100)}% giá trị</td>
+                  <td className="py-1.5 text-right font-semibold">{t.rateLabel}</td>
                 </tr>
               ))}
             </tbody>
@@ -47,16 +49,38 @@ export default function PolicyPage() {
               <thead className="text-gray-500">
                 <tr>
                   <th className="py-1 font-medium">Món</th>
-                  <th className="py-1 text-right font-medium">Giá trị</th>
+                  <th className="py-1 text-right font-medium">Giá mua mới</th>
                   <th className="py-1 text-right font-medium">Cọc</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {sorted.map((i) => (
                   <tr key={i.id}>
-                    <td className="py-1.5 pr-2">{i.name}</td>
+                    <td className="py-1.5 pr-2">
+                      {i.name}
+                      <span className="block text-[10px] text-gray-400">{TIER_LABEL[i.tier]}</span>
+                    </td>
                     <td className="py-1.5 text-right text-gray-500">{formatVND(i.retailPrice)}</td>
                     <td className="py-1.5 text-right font-semibold">{formatVND(i.deposit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+          <details className="mt-2 text-xs">
+            <summary className="cursor-pointer font-medium text-brand-700">Xem cọc của từng combo</summary>
+            <table className="mt-2 w-full text-left">
+              <thead className="text-gray-500">
+                <tr>
+                  <th className="py-1 font-medium">Combo</th>
+                  <th className="py-1 text-right font-medium">Cọc</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {combos.map((c) => (
+                  <tr key={c.id}>
+                    <td className="py-1.5 pr-2">{c.name}</td>
+                    <td className="py-1.5 text-right font-semibold">{formatVND(c.deposit)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -111,8 +135,8 @@ export default function PolicyPage() {
 
         <Section title="5. Gói bảo vệ">
           <p>
-            Thêm {formatVND(POLICY.protection["pho-thong"])} mỗi món phổ thông, {formatVND(POLICY.protection["cao-cap"])} mỗi món cao
-            cấp, mỗi lượt thuê. Mua gói thì được miễn phí khi đồ hỏng nhẹ. Hỏng nặng và mất đồ vẫn tính theo bảng phí.
+            Thêm {formatVND(POLICY.protection["pho-thong"])} mỗi món Phổ thông, Trung cấp, {formatVND(POLICY.protection["cao-cap"])} mỗi
+            món Cao cấp, mỗi lượt thuê. Mua gói thì được miễn phí khi đồ hỏng nhẹ. Hỏng nặng và mất đồ vẫn tính theo bảng phí.
           </p>
         </Section>
 

@@ -3,8 +3,8 @@
  * Sinh ra bằng bộ số ngẫu nhiên cố định theo từng ngày, nên mỗi lần mở trang đều ra cùng một bộ số
  * (chỉ trượt theo ngày hiện tại). Không lưu vào trình duyệt.
  *
- * Giả định theo phần tài chính của tiểu luận: một trạm cụm ~3.000 hộ khi ổn định có khoảng 900 lượt
- * thuê đồ, ~120 hội viên và ~3 triệu bán chéo vật tư mỗi tháng. Khu đông hộ hơn thì nhiều đơn hơn.
+ * Giả định: một trạm cụm ~3.000 hộ có ~120 hội viên và ~3 triệu bán chéo vật tư mỗi tháng; số đơn chỉnh theo bảng
+ * giá thuê để lợi nhuận mẫu mỗi trạm khoảng 30–70 triệu/tháng. Khu đông hộ hơn thì nhiều đơn hơn.
  * Mỗi trạm có 2–3 chiếc cho mỗi ngăn (đồ dự phòng trong kho, nhân viên luân chuyển vào tủ), mỗi chiếc
  * chỉ cho một khách thuê một lúc (hết đồ thì ghi nhận "lượt hết đồ"). Lượng khách tăng dần qua 3 tháng;
  * đơn đông vào tối ngày thường và cuối tuần.
@@ -12,6 +12,7 @@
 
 import { combos, getItem, items, stations, type CategorySlug } from "@/data/catalog";
 import { protectionFee } from "@/data/policy";
+import { splitTotal } from "@/lib/pricing";
 import type { OrderLine, OrderStatus, PayMethod, Photo } from "@/lib/stores/demo-store";
 import { initialLockers } from "@/data/lockers";
 import type { RepairIssue } from "@/lib/stores/ops-store";
@@ -147,8 +148,11 @@ const DAYS_DIST: [number, number][] = [
   [7, 0.02],
 ];
 
-/** Đơn/ngày ở trạm có hệ số 1 (khoảng 3.000 hộ) khi đã chạy ổn định: ~900 lượt đồ/tháng như tiểu luận. */
-const BASE_ORDERS_PER_DAY = 19;
+/**
+ * Đơn/ngày ở trạm có hệ số 1 (khoảng 3.000 hộ). Chỉnh theo bảng giá thuê mới (giá mỗi ngày cao hơn trước) để lợi nhuận
+ * mẫu mỗi trạm vẫn khoảng 30–70 triệu/tháng: ~170 đơn, ~230 lượt đồ mỗi tháng.
+ */
+const BASE_ORDERS_PER_DAY = 5.7;
 
 function localDayStart(ts: number) {
   const d = new Date(ts);
@@ -187,7 +191,7 @@ function generate(now: number): SeedDataset {
     const pool = Math.round(station.households * 0.12);
 
     const itemWeights: [string, number][] = items.map((it) => [it.id, (it.popular ? 1.5 : 1) * pref[it.category] * (0.6 + 0.3 * it.stock)]);
-    const comboWeights: [string, number][] = combos.map((c) => [c.id, c.id === "cam-trai" ? pref["da-ngoai"] : pref["giai-tri"]]);
+    const comboWeights: [string, number][] = combos.map((c) => [c.id, pref[c.category]]);
 
     const unitRand = mulberry32(9001 + si * 131);
     for (const l of lockers) {
@@ -264,14 +268,21 @@ function generate(now: number): SeedDataset {
         const firstOrder = !seenCustomers.has(customerId);
         seenCustomers.add(customerId);
 
+        // Combo: giá combo và tiền cọc lấy đúng theo bảng deal, chia cho từng món
+        const combo = comboId ? combos.find((c) => c.id === comboId)! : null;
+        const comboRent = combo ? splitTotal(combo.pricePerDay * days, lines.map((l) => l.price)) : [];
+        const comboDeposit = combo ? splitTotal(combo.deposit, lines.map((l) => l.deposit)) : [];
         let discountTotal = 0;
-        for (const line of lines) {
+        lines.forEach((line, idx) => {
           let price = line.price;
-          if (comboId) price -= Math.round(price * 0.15);
+          if (combo) {
+            price = comboRent[idx];
+            line.deposit = comboDeposit[idx];
+          }
           if (firstOrder) price -= Math.round(price / days);
           discountTotal += line.price - price;
           line.price = price;
-        }
+        });
 
         // Còn ở nhà khách: có hạn trả nhưng chưa trả tới hiện tại
         let status: OrderStatus = cancelled ? "cancelled" : "returned";
