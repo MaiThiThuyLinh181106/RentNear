@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "RentNear – Tìm tủ gần bạn" 
 export default function StationsPage() {
   return (
     <>
-      <MiniAppHeader title="Tìm tủ gần bạn" />
+      <MiniAppHeader title="Tìm tủ gần bạn" hideOnDesktop />
       <StationFinder />
     </>
   );

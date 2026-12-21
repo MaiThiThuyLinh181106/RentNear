@@ -131,13 +131,16 @@ npm run db:seed   # nạp danh mục đồ + 40 ngăn tủ (chạy lại để r
 ```
 src/
 ├── app/                    các trang (App Router)
-│   ├── (app)/              màn hình khách trong khung điện thoại: trang chủ, danh mục, món, combo,
-│   │                       thanh toán, đơn thuê, ví, tài khoản, trạm, quét mã ngăn tủ
+│   ├── (app)/              màn hình khách: trang chủ, đồ cho thuê (/thue), danh mục, món, combo,
+│   │                       thanh toán, đơn thuê, ví, tài khoản, trạm, quét mã ngăn tủ.
+│   │                       Điện thoại: khung Mini App; máy tính (từ 1024px): trang web có menu ngang
+
 │   ├── admin/              trang quản trị (Tổng quan, Vận hành trạm, Bảo trì) và trang in mã QR
 │   ├── chinh-sach/         bảng phí cọc, hỏng, mất đồ (công khai)
 │   └── dang-nhap/          đăng nhập, đăng ký bằng tên + SĐT, OTP giả lập
 ├── components/
 │   ├── ui/                 khung chung: thanh tiêu đề, thanh điều hướng, lớp phủ, ảnh món, biểu tượng
+│   ├── site/               bố cục máy tính: menu ngang, chân trang, đầu trang chủ, tranh tủ, cách thuê
 │   ├── station/            tìm trạm, bản đồ Leaflet, trang trạm
 │   ├── rent/               thẻ món, chọn ngày thuê, thanh toán, hướng dẫn, gói bảo vệ, CCCD
 │   ├── orders/             đơn thuê, mở tủ lấy và trả đồ, quét mã ngăn, báo lỗi ngăn

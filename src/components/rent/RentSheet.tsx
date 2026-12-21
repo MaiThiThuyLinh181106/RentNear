@@ -46,11 +46,11 @@ export function RentSheet({ itemIds, comboId = null }: { itemIds: string[]; comb
 
       {open && q
         ? createPortal(
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 lg:items-center" onClick={() => setOpen(false)}>
           <div
             role="dialog"
             aria-label="Đặt thuê"
-            className="animate-slide-up w-full max-w-[430px] rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+            className="animate-slide-up w-full max-w-[430px] rounded-t-3xl bg-white lg:max-w-lg lg:rounded-3xl lg:shadow-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-gray-200" />
