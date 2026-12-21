@@ -1,6 +1,6 @@
 import { integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-export const tierEnum = pgEnum("tier", ["pho-thong", "cao-cap"]);
+export const tierEnum = pgEnum("tier", ["pho-thong", "trung-cap", "cao-cap"]);
 export const lockerSizeEnum = pgEnum("locker_size", ["S", "M", "L"]);
 export const lockerStatusEnum = pgEnum("locker_status", ["empty", "stocked", "reserved", "maintenance"]);
 export const rentalStatusEnum = pgEnum("rental_status", ["paid", "picked_up", "returned", "cancelled"]);

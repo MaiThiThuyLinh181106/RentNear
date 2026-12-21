@@ -107,7 +107,7 @@ export type DemoState = {
   lockReason: string | null;
 };
 
-export const START_BALANCE = 5_000_000;
+export const START_BALANCE = 20_000_000;
 const KEY_PREFIX = "rentnear-demo-v1:";
 
 /** Khoá lưu dữ liệu demo của tài khoản đang đăng nhập. */

@@ -1,7 +1,8 @@
 /**
  * Chính sách cọc, hỏng và mất đồ của RentNear. Không phụ thuộc trình duyệt.
  *
- * - Cọc theo giá trị từng món: món càng đắt thì cọc càng gần giá trị món.
+ * - Cọc theo phân khúc giá mua mới: Phổ thông dưới 1 triệu 0–20%, Trung cấp 1 đến dưới 2 triệu 30%, Cao cấp từ 2 triệu 70%.
+ *   Tiền cọc = giá mua mới × tỷ lệ cọc. Combo tính theo tổng giá mua mới của các món.
  * - Món có giá trị trên 1 triệu: khách chụp CCCD (một lần cho mỗi tài khoản) trước khi thuê.
  * - Tài khoản mới chỉ thuê 1 món một lúc, cho tới khi trả đúng hạn đơn đầu tiên.
  * - Trả đồ là hoàn cọc ngay. Trễ hạn tính phí theo ngày, trừ vào cọc lúc trả.
@@ -14,7 +15,7 @@
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
-type Valued = { retailPrice: number; pricePerDay: number; tier: "pho-thong" | "cao-cap" };
+type Valued = { retailPrice: number; pricePerDay: number; tier: "pho-thong" | "trung-cap" | "cao-cap" };
 
 export const POLICY = {
   /** Món có giá trị trên mức này cần xác minh CCCD. */
@@ -29,23 +30,27 @@ export const POLICY = {
   lostAfterDays: 3,
   /** Các mức trừ cọc khi hỏng nhẹ. */
   lightRates: [0.1, 0.2, 0.3],
-  /** Gói bảo vệ mỗi món mỗi lượt thuê. */
-  protection: { "pho-thong": 5_000, "cao-cap": 10_000 } as Record<Valued["tier"], number>,
+  /** Gói bảo vệ mỗi món mỗi lượt thuê: 5.000đ cho món dưới 2 triệu, 10.000đ cho món Cao cấp. */
+  protection: { "pho-thong": 5_000, "trung-cap": 5_000, "cao-cap": 10_000 } as Record<Valued["tier"], number>,
   /** Quỹ dự phòng hỏng, mất: phần trăm doanh thu. */
   reserveRate: 0.04,
 };
 
-/** Bậc cọc theo giá trị món (giá mua mới). */
+/** Chính sách đặt cọc theo phân khúc (giá mua mới). Phổ thông ghi 0–20%, các món trong bảng giá đều cọc 20%. */
 export const DEPOSIT_TIERS = [
-  { upTo: 1_000_000, rate: 0.5, label: "Dưới 1 triệu" },
-  { upTo: 3_000_000, rate: 0.6, label: "Từ 1 đến dưới 3 triệu" },
-  { upTo: Infinity, rate: 0.8, label: "Từ 3 triệu trở lên" },
-];
+  { tier: "pho-thong", name: "Phổ thông", upTo: 1_000_000, rate: 0.2, rateLabel: "0–20%", label: "Dưới 1 triệu đồng" },
+  { tier: "trung-cap", name: "Trung cấp", upTo: 2_000_000, rate: 0.3, rateLabel: "30%", label: "Từ 1 triệu đến dưới 2 triệu đồng" },
+  { tier: "cao-cap", name: "Cao cấp", upTo: Infinity, rate: 0.7, rateLabel: "70%", label: "Từ 2 triệu đồng trở lên" },
+] as const;
 
-/** Tiền cọc của một món, làm tròn tới 50.000đ. */
+/** Phân khúc cọc của một món hoặc combo theo giá mua mới. */
+export function depositTier(retailPrice: number) {
+  return DEPOSIT_TIERS.find((t) => retailPrice < t.upTo) ?? DEPOSIT_TIERS[DEPOSIT_TIERS.length - 1];
+}
+
+/** Tiền cọc = giá mua mới × tỷ lệ cọc của phân khúc. */
 export function depositFor(retailPrice: number) {
-  const tier = DEPOSIT_TIERS.find((t) => retailPrice < t.upTo) ?? DEPOSIT_TIERS[DEPOSIT_TIERS.length - 1];
-  return Math.round((retailPrice * tier.rate) / 50_000) * 50_000;
+  return Math.round(retailPrice * depositTier(retailPrice).rate);
 }
 
 export function needsIdCheck(item: Pick<Valued, "retailPrice">) {

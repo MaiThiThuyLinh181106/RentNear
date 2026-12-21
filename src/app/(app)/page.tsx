@@ -4,8 +4,8 @@ import { ItemCard } from "@/components/rent/ItemCard";
 import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
 import { PromoBanner } from "@/components/rent/PromoBanner";
 import { StationHero } from "@/components/station/StationHero";
-import { categories, combos, formatVND, getItem, items } from "@/data/catalog";
-import { ItemPhoto } from "@/components/ui/ItemPhoto";
+import { categories, combos, items } from "@/data/catalog";
+import { ComboCard } from "@/components/rent/ComboCard";
 
 export default function HomePage() {
   const popular = items.filter((i) => i.popular);
@@ -49,31 +49,11 @@ export default function HomePage() {
 
         {/* Combo */}
         <section>
-          <div className="px-4"><SectionTitle title="Combo cuối tuần" note="Tiết kiệm 15%" /></div>
+          <div className="px-4"><SectionTitle title="Combo tiết kiệm" note="Rẻ hơn thuê lẻ" /></div>
           <div className="no-scrollbar flex gap-3 overflow-x-auto px-4">
-            {combos.map((combo) => {
-              const comboItems = combo.itemIds.map((id) => getItem(id)!);
-              const full = comboItems.reduce((sum, i) => sum + i.pricePerDay, 0);
-              return (
-                <Link
-                  key={combo.id}
-                  href={`/combo/${combo.id}`}
-                  className="w-64 shrink-0 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 active:scale-[0.98]"
-                >
-                  <div className="flex h-24 gap-0.5 overflow-hidden rounded-xl">
-                    {comboItems.map((i) => (
-                      <ItemPhoto key={i.id} item={i} size={240 / comboItems.length} ratio={(240 / comboItems.length) / 96} className="h-full min-w-0 flex-1" />
-                    ))}
-                  </div>
-                  <p className="mt-2 font-semibold">{combo.name}</p>
-                  <p className="text-xs text-slate-500">{combo.tagline}</p>
-                  <p className="mt-2 text-sm">
-                    <span className="font-semibold text-brand-600">{formatVND(Math.round(full * (1 - combo.discount)))}</span>{" "}
-                    <span className="text-slate-400 line-through">{formatVND(full)}</span>
-                  </p>
-                </Link>
-              );
-            })}
+            {combos.map((combo) => (
+              <ComboCard key={combo.id} combo={combo} />
+            ))}
           </div>
         </section>
 

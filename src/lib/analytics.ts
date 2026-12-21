@@ -29,7 +29,7 @@ export const COSTS = {
   monthly: {
     staff: 6_000_000, // nhân sự vận hành, luân chuyển đồ (phân bổ)
     lockerDepreciation: 2_800_000, // tủ ~170 triệu, khấu hao 5 năm
-    itemDepreciation: 3_400_000, // đồ cho thuê ~82 triệu, khấu hao 2 năm
+    itemDepreciation: 5_300_000, // đồ cho thuê ~127 triệu theo giá mua mới trong bảng giá, khấu hao 2 năm
     serverPower: 1_200_000, // máy chủ, điện, internet cho tủ
   },
 };

@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { ItemCard } from "@/components/rent/ItemCard";
 import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
-import { categories, getCategory, itemsByCategory } from "@/data/catalog";
+import { ComboCard } from "@/components/rent/ComboCard";
+import { categories, combos, getCategory, itemsByCategory } from "@/data/catalog";
 
 export function generateStaticParams() {
   return categories.map((c) => ({ slug: c.slug }));
@@ -13,6 +14,7 @@ export default async function CategoryPage({ params }: PageProps<"/c/[slug]">) {
   if (!category) notFound();
 
   const list = itemsByCategory(category.slug);
+  const categoryCombos = combos.filter((c) => c.category === category.slug);
 
   return (
     <>
@@ -24,6 +26,16 @@ export default async function CategoryPage({ params }: PageProps<"/c/[slug]">) {
             <ItemCard key={item.id} item={item} />
           ))}
         </div>
+        {categoryCombos.length > 0 ? (
+          <section className="mt-6">
+            <h2 className="mb-2 font-semibold">Combo {category.name.toLowerCase()}</h2>
+            <div className="flex flex-col gap-3">
+              {categoryCombos.map((combo) => (
+                <ComboCard key={combo.id} combo={combo} className="w-full" />
+              ))}
+            </div>
+          </section>
+        ) : null}
       </main>
     </>
   );

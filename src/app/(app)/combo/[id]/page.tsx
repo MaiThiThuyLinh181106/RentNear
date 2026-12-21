@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
 import { RentSheet } from "@/components/rent/RentSheet";
-import { combos, formatVND, getItem } from "@/data/catalog";
+import { comboFullPrice, comboSaving, combos, formatVND, getCategory, getItem } from "@/data/catalog";
 import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 export function generateStaticParams() {
@@ -15,9 +15,9 @@ export default async function ComboPage({ params }: PageProps<"/combo/[id]">) {
   if (!combo) notFound();
 
   const comboItems = combo.itemIds.map((itemId) => getItem(itemId)!);
-  const full = comboItems.reduce((sum, i) => sum + i.pricePerDay, 0);
-  const price = Math.round(full * (1 - combo.discount));
-  const deposit = comboItems.reduce((sum, i) => sum + i.deposit, 0);
+  const full = comboFullPrice(combo);
+  const price = combo.pricePerDay;
+  const deposit = combo.deposit;
 
   return (
     <>
@@ -31,7 +31,7 @@ export default async function ComboPage({ params }: PageProps<"/combo/[id]">) {
         </div>
 
         <section className="flex flex-col gap-1 bg-white p-4">
-          <p className="text-xs text-gray-500">Combo cuối tuần · giảm {combo.discount * 100}%</p>
+          <p className="text-xs text-gray-500">Combo {getCategory(combo.category)?.name.toLowerCase()} · rẻ hơn thuê lẻ {comboSaving(combo).toLocaleString("vi-VN")}%</p>
           <h2 className="text-lg font-semibold">{combo.name}</h2>
           <p className="text-sm text-gray-600">{combo.tagline}</p>
           <p className="mt-1 text-xl font-bold text-brand-600">
@@ -39,7 +39,7 @@ export default async function ComboPage({ params }: PageProps<"/combo/[id]">) {
             <span className="text-sm font-normal text-gray-500"> / ngày</span>{" "}
             <span className="text-sm font-normal text-gray-400 line-through">{formatVND(full)}</span>
           </p>
-          <p className="text-sm text-gray-600">Đặt cọc {formatVND(deposit)} · hoàn tự động khi trả đồ</p>
+          <p className="text-sm text-gray-600">Đặt cọc cả combo {formatVND(deposit)} · hoàn tự động khi trả đồ</p>
         </section>
 
         <section className="mt-2 bg-white p-4">

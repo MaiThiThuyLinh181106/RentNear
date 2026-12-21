@@ -1,4 +1,4 @@
-import { combos, getItem, MEMBERSHIP, type Item } from "@/data/catalog";
+import { comboFullPrice, combos, formatVND, getItem, MEMBERSHIP, type Item } from "@/data/catalog";
 
 /** Cách tính tiền một đơn thuê (giá thuê, ưu đãi, tiền cọc). Không phụ thuộc trình duyệt. */
 
@@ -12,7 +12,7 @@ export type QuoteInput = {
   firstFree: boolean;
   /** Đang là hội viên. */
   member: boolean;
-  /** Số lượt thuê đồ phổ thông còn lại trong gói hội viên. */
+  /** Số lượt thuê đồ Phổ thông, Trung cấp còn lại trong gói hội viên. */
   memberRentalsLeft: number;
 };
 
@@ -42,6 +42,20 @@ export function getCombo(id: string | null) {
   return id ? combos.find((c) => c.id === id) : undefined;
 }
 
+/** Chia `total` theo tỉ lệ `weights`, làm tròn tới đồng và giữ đúng tổng. */
+export function splitTotal(total: number, weights: number[]) {
+  const sum = weights.reduce((a, b) => a + b, 0) || 1;
+  let given = 0;
+  let acc = 0;
+  return weights.map((w, i) => {
+    acc += w;
+    const upTo = i === weights.length - 1 ? total : Math.round((total * acc) / sum);
+    const part = upTo - given;
+    given = upTo;
+    return part;
+  });
+}
+
 export function quote(input: QuoteInput): Quote {
   const days = Math.min(MAX_DAYS, Math.max(1, Math.round(input.days)));
   const combo = getCombo(input.comboId);
@@ -49,46 +63,51 @@ export function quote(input: QuoteInput): Quote {
   let memberRentalsUsed = 0;
   const perks = new Set<string>();
 
+  const picked = input.itemIds.map((id) => getItem(id)).filter((i): i is Item => !!i);
+  // Combo chỉ áp dụng khi đơn có đủ các món của combo: giá combo và tiền cọc lấy đúng theo bảng deal,
+  // chia cho từng món theo tỉ lệ giá thuê (cọc theo tỉ lệ cọc lẻ) để tổng khớp đúng số của combo.
+  const comboOn = !!combo && combo.itemIds.every((id) => picked.some((i) => i.id === id)) && picked.length === combo.itemIds.length;
+  const comboRent = comboOn ? splitTotal(combo.pricePerDay * days, picked.map((i) => i.pricePerDay)) : [];
+  const comboDeposit = comboOn ? splitTotal(combo.deposit, picked.map((i) => i.deposit)) : [];
+  const comboOneDay = comboOn ? splitTotal(combo.pricePerDay, picked.map((i) => i.pricePerDay)) : [];
+
   const lines: QuoteLine[] = [];
-  for (const id of input.itemIds) {
-    const item = getItem(id);
-    if (!item) continue;
+  picked.forEach((item, idx) => {
     const base = item.pricePerDay * days;
     let remaining = base;
     const notes: string[] = [];
 
-    if (combo) {
-      const off = Math.round(base * combo.discount);
-      remaining -= off;
-      notes.push(`Combo -${combo.discount * 100}%`);
-      perks.add(`${combo.name}: giảm ${combo.discount * 100}% tiền thuê`);
+    if (comboOn) {
+      remaining = comboRent[idx];
+      notes.push("Giá combo");
+      perks.add(`${combo!.name}: ${formatVND(combo!.pricePerDay)}/ngày thay vì ${formatVND(comboFullPrice(combo!))}`);
     }
 
     if (input.firstFree) {
       // Miễn tiền thuê ngày đầu cho đơn đầu tiên
-      const firstDay = Math.round(remaining / days);
+      const firstDay = comboOn ? comboOneDay[idx] : Math.round(remaining / days);
       remaining -= firstDay;
       notes.push("Miễn phí ngày đầu");
       perks.add("Lượt thuê đầu tiên: miễn tiền thuê ngày đầu");
     } else if (input.member) {
-      if (item.tier === "pho-thong" && memberLeft > 0) {
+      if (item.tier !== "cao-cap" && memberLeft > 0) {
         const oneDay = Math.round(remaining / days);
         remaining -= oneDay;
         memberLeft -= 1;
         memberRentalsUsed += 1;
         notes.push("Dùng 1 lượt hội viên");
-        perks.add("Hội viên: dùng lượt thuê miễn phí cho đồ phổ thông");
+        perks.add("Hội viên: dùng lượt thuê miễn phí cho đồ Phổ thông, Trung cấp");
       } else if (item.tier === "cao-cap") {
         const off = Math.round(remaining * MEMBERSHIP.premiumDiscount);
         remaining -= off;
         notes.push(`Hội viên -${MEMBERSHIP.premiumDiscount * 100}%`);
-        perks.add(`Hội viên: giảm ${MEMBERSHIP.premiumDiscount * 100}% đồ cao cấp`);
+        perks.add(`Hội viên: giảm ${MEMBERSHIP.premiumDiscount * 100}% đồ Cao cấp`);
       }
     }
 
     remaining = Math.max(0, remaining);
-    lines.push({ item, base, discount: base - remaining, price: remaining, deposit: item.deposit, notes });
-  }
+    lines.push({ item, base, discount: base - remaining, price: remaining, deposit: comboOn ? comboDeposit[idx] : item.deposit, notes });
+  });
 
   const subtotal = lines.reduce((s, l) => s + l.base, 0);
   const rentTotal = lines.reduce((s, l) => s + l.price, 0);

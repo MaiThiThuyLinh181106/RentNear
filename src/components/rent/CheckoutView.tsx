@@ -140,8 +140,8 @@ export function CheckoutView() {
               <span>+{formatVND(protectionPrice)}</span>
             </span>
             <span className="mt-0.5 block text-xs text-gray-500">
-              Miễn phí bồi thường nếu đồ hỏng nhẹ (thường mất 10–30% tiền cọc). {formatVND(POLICY.protection["pho-thong"])} mỗi món phổ
-              thông, {formatVND(POLICY.protection["cao-cap"])} mỗi món cao cấp.
+              Miễn phí bồi thường nếu đồ hỏng nhẹ (thường mất 10–30% tiền cọc). {formatVND(POLICY.protection["pho-thong"])} mỗi món dưới 2
+              triệu, {formatVND(POLICY.protection["cao-cap"])} mỗi món Cao cấp.
             </span>
           </span>
         </label>
@@ -198,7 +198,7 @@ export function CheckoutView() {
           <Row label="Giá thuê" value={formatVND(q.subtotal)} />
           {q.discountTotal > 0 ? <Row label="Ưu đãi" value={`−${formatVND(q.discountTotal)}`} accent /> : null}
           {protectionTotal ? <Row label="Gói bảo vệ" value={formatVND(protectionTotal)} /> : null}
-          <Row label="Tiền cọc theo giá trị món (tạm giữ)" value={formatVND(q.depositTotal)} />
+          <Row label="Tiền cọc theo phân khúc (tạm giữ)" value={formatVND(q.depositTotal)} />
           <div className="flex justify-between border-t border-gray-100 pt-2 text-base font-semibold">
             <dt>Tổng thanh toán</dt>
             <dd className="text-brand-600">{formatVND(payTotal)}</dd>
