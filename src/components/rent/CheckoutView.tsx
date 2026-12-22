@@ -10,6 +10,8 @@ import { ConsentStep, IdCardStep } from "@/components/rent/PolicyBits";
 import {
   checkout,
   currentStation,
+  DAY,
+  formatTime,
   METHOD_LABEL,
   orderStationId,
   protectionFor,
@@ -105,6 +107,12 @@ export function CheckoutView() {
         <p className="mb-3 text-xs text-gray-500">
           {q.days} ngày · lấy tại trạm {currentStation(state).name} · ngăn cỡ {lockerSizes}
         </p>
+        {draft.startAt && draft.startAt > now ? (
+          <p className="mb-3 rounded-xl bg-violet-50 p-3 text-xs text-violet-900">
+            📅 Đặt trước: nhận đồ từ <b>{formatTime(draft.startAt)}</b>, trả trước {formatTime(draft.startAt + q.days * DAY)}. Đồ được
+            giữ trong tủ cho bạn, hủy trước giờ nhận được hoàn toàn bộ tiền.
+          </p>
+        ) : null}
         <ul className="divide-y divide-gray-100">
           {q.lines.map((line) => (
             <li key={line.item.id} className="flex items-center gap-3 py-2">
@@ -325,7 +333,9 @@ function Success({ order }: { order: Order }) {
       </div>
 
       <div className="w-full rounded-2xl bg-white p-4 text-left shadow-sm">
-        <p className="mb-2 text-sm font-semibold">Đồ của bạn đã sẵn sàng trong tủ</p>
+        <p className="mb-2 text-sm font-semibold">
+          {order.startAt ? `Đồ được giữ cho bạn từ ${formatTime(order.startAt)}` : "Đồ của bạn đã sẵn sàng trong tủ"}
+        </p>
         <ul className="space-y-2">
           {order.lines.map((l) => {
             const item = getItem(l.itemId);
@@ -339,12 +349,13 @@ function Success({ order }: { order: Order }) {
           })}
         </ul>
         <p className="mt-3 text-xs text-gray-500">
-          Đi ra trạm {getStation(orderStationId(order)).name} ({getStation(orderStationId(order)).spot.toLowerCase()}), quét mã QR trên tủ để mở đúng ngăn.
+          {order.startAt ? "Tới giờ nhận, h" : "H"}ãy ra trạm {getStation(orderStationId(order)).name} (
+          {getStation(orderStationId(order)).spot.toLowerCase()}), quét mã QR trên tủ để mở đúng ngăn.
         </p>
       </div>
 
       <Link href="/orders" className="w-full rounded-full bg-brand-600 py-3 font-semibold text-white">
-        Quét QR mở tủ lấy đồ
+        {order.startAt ? "Xem đơn đặt trước" : "Quét QR mở tủ lấy đồ"}
       </Link>
       <Link href="/" className="text-sm text-gray-500">
         Về trang chủ

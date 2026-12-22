@@ -4,17 +4,20 @@ import Link from "next/link";
 import { currentStation, useDemo, useHydrated } from "@/lib/stores/demo-store";
 import { stations } from "@/data/catalog";
 import { ChevronRightIcon, MapPinIcon } from "@/components/ui/Icons";
+import { SearchBox } from "@/components/rent/SearchBox";
 
-/** Đầu trang chủ: trạm đang chọn, nút đổi trạm và 3 bước thuê. */
+/** Đầu trang chủ trên điện thoại: trạm đang chọn, nút đổi trạm, câu chào và ô tìm đồ. */
 export function StationHero() {
   const state = useDemo();
   const hydrated = useHydrated();
   const station = hydrated ? currentStation(state) : stations[0];
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 px-4 pb-16 pt-4 text-white">
-      <span className="pointer-events-none absolute -right-10 -top-16 size-48 rounded-full bg-white/10" aria-hidden />
-      <span className="pointer-events-none absolute -bottom-20 -left-10 size-40 rounded-full bg-white/5" aria-hidden />
+    <section className="relative bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 px-4 pb-16 pt-4 text-white">
+      <span className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+        <span className="absolute -right-10 -top-16 size-48 rounded-full bg-white/10" />
+        <span className="absolute -bottom-20 -left-10 size-40 rounded-full bg-white/5" />
+      </span>
       <Link
         href="/tram"
         className="relative flex items-center gap-3 rounded-2xl bg-white/15 p-3 ring-1 ring-white/20 backdrop-blur-sm"
@@ -37,6 +40,7 @@ export function StationHero() {
         ngay trong khu nhà bạn.
       </h2>
       <p className="relative mt-1 text-sm text-white/85">Không mua. Không chờ. Không nhờ.</p>
+      <SearchBox className="relative z-30 mt-4" />
     </section>
   );
 }

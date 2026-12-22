@@ -4,7 +4,7 @@
  */
 
 import { getItem, type LockerSize } from "@/data/catalog";
-import { activeOrders, orderStationId, type DemoState, type Order } from "@/lib/stores/demo-store";
+import { activeOrders, isReserved, orderStationId, type DemoState, type Order } from "@/lib/stores/demo-store";
 import { initialLockers } from "@/data/lockers";
 import { blockedLockers, readOps } from "@/lib/stores/ops-store";
 
@@ -31,8 +31,11 @@ export const SLOT_LABEL: Record<SlotStatus, string> = {
 /** Trạng thái từng ngăn: đồ còn trong tủ, đã thanh toán chờ lấy, hay đang ở nhà khách. */
 export function stationSlots(s: DemoState, stationId: string = s.stationId): StationSlot[] {
   const byLocker = new Map<number, Order>();
+  const now = Date.now();
   for (const o of activeOrders(s)) {
     if (orderStationId(o) !== stationId) continue;
+    // Đơn đặt trước chưa tới giờ nhận: đồ vẫn nằm trong tủ như bình thường.
+    if (isReserved(o, now)) continue;
     for (const l of o.lines) byLocker.set(l.lockerId, o);
   }
 

@@ -1,18 +1,36 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { formatVND, getItem, MEMBERSHIP } from "@/data/catalog";
-import { activeOrders, useDemo, useHydrated } from "@/lib/stores/demo-store";
+import { activeOrders, formatTime, isReserved, useDemo, useHydrated } from "@/lib/stores/demo-store";
 import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 /** Dải thông báo ở trang chủ: đơn đang chờ lấy, lượt thuê miễn phí hoặc gói hội viên. */
 export function PromoBanner() {
   const state = useDemo();
   const hydrated = useHydrated();
-  const pending = hydrated ? activeOrders(state) : [];
+  const [now] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
+  const orders = hydrated ? activeOrders(state) : [];
+  // Ưu tiên đơn cần làm ngay (lấy hoặc trả đồ), sau đó tới đơn đặt trước gần nhất.
+  const pending = [...orders.filter((o) => !isReserved(o, now)), ...orders.filter((o) => isReserved(o, now)).reverse()];
 
   if (pending.length > 0) {
     const o = pending[0];
+    if (isReserved(o, now) && o.startAt) {
+      const first = getItem(o.lines[0].itemId);
+      return (
+        <Link href="/orders" className="flex items-center gap-3 rounded-2xl border border-violet-300 bg-violet-50 p-3">
+          {first ? <ItemPhoto item={first} size={56} className="size-14 shrink-0 rounded-xl" /> : null}
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-violet-900">Bạn đã đặt trước đồ</span>
+            <span className="mt-0.5 block text-sm text-violet-900/80">
+              Đơn {o.code} · nhận từ {formatTime(o.startAt)}. Bấm để xem chi tiết.
+            </span>
+          </span>
+        </Link>
+      );
+    }
     const first = getItem(o.lines[0].itemId);
     return (
       <Link href="/orders" className="flex items-center gap-3 rounded-2xl border border-brand-500 bg-brand-50 p-3">

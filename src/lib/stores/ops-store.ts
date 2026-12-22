@@ -8,6 +8,7 @@
  */
 
 import { useSyncExternalStore } from "react";
+import { emitChange } from "@/lib/stores/changes";
 
 export type InspectionResult = "ok" | "damaged";
 
@@ -60,6 +61,8 @@ type OpsState = {
   /** Thời điểm bảo dưỡng gần nhất do nhân viên bấm, theo từng chiếc đồ (khoá trạm:ngăn). */
   services: Record<string, number>;
   faults: Fault[];
+  /** Lần thay đổi gần nhất, để đồng bộ giữa các máy. */
+  updatedAt?: number;
 };
 
 const KEY = "rentnear-ops-v1";
@@ -111,7 +114,7 @@ function read(): OpsState {
   return cache;
 }
 
-function setState(next: OpsState) {
+function save(next: OpsState) {
   cache = next;
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
@@ -119,6 +122,18 @@ function setState(next: OpsState) {
     // Bỏ qua.
   }
   listeners.forEach((l) => l());
+}
+
+function setState(next: OpsState) {
+  save({ ...next, updatedAt: Date.now() });
+  emitChange({ kind: "ops" });
+}
+
+/** Nhận dữ liệu bảo trì tải về từ database nếu mới hơn bản trên máy. */
+export function applyRemoteOps(remote: OpsState, remoteAt: number): boolean {
+  if ((read().updatedAt ?? 0) >= remoteAt) return false;
+  save({ ...SERVER_STATE, ...remote, updatedAt: remoteAt });
+  return true;
 }
 
 function update(fn: (s: OpsState) => OpsState) {
@@ -145,6 +160,8 @@ export function useOps() {
 }
 
 /** Đọc không qua hook (dùng khi tính số đồ còn cho thuê). */
+export type { OpsState };
+
 export function readOps(): OpsState {
   if (typeof window === "undefined") return SERVER_STATE;
   return read();

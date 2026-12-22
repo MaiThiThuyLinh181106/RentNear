@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { categories, combos, items, stations, TIER_LABEL, type CategorySlug, type Tier } from "@/data/catalog";
 import { available, currentStation, setStation, useDemo, useHydrated } from "@/lib/stores/demo-store";
 import { ItemCard } from "@/components/rent/ItemCard";
+import { matchItem } from "@/lib/search";
 import { ComboCard } from "@/components/rent/ComboCard";
 import { LockerArt } from "@/components/site/LockerArt";
 
@@ -21,10 +22,10 @@ const TIERS: Tier[] = ["pho-thong", "trung-cap", "cao-cap"];
  * Trang xem đồ kiểu "thư viện đồ dùng": trên máy tính có cột lọc bên trái (tìm kiếm, trạm, danh mục,
  * phân khúc), lưới ảnh đồ bên phải; trên điện thoại là ô tìm kiếm, dải nhãn danh mục và lưới 2 cột.
  */
-export function CatalogBrowser({ initialCategory }: { initialCategory?: CategorySlug }) {
+export function CatalogBrowser({ initialCategory, initialQuery = "" }: { initialCategory?: CategorySlug; initialQuery?: string }) {
   const state = useDemo();
   const hydrated = useHydrated();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [cats, setCats] = useState<CategorySlug[]>(initialCategory ? [initialCategory] : []);
   const [tiers, setTiers] = useState<Tier[]>([]);
   const [onlyAvailable, setOnlyAvailable] = useState(false);
@@ -34,12 +35,11 @@ export function CatalogBrowser({ initialCategory }: { initialCategory?: Category
   const count = (id: string) => (hydrated ? available(state, id) : undefined);
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const filtered = items.filter(
       (i) =>
         (cats.length === 0 || cats.includes(i.category)) &&
         (tiers.length === 0 || tiers.includes(i.tier)) &&
-        (!q || i.name.toLowerCase().includes(q) || i.description.toLowerCase().includes(q)) &&
+        matchItem(i, query) &&
         (!onlyAvailable || !hydrated || available(state, i.id) > 0),
     );
     if (sort === "price-asc") return [...filtered].sort((a, b) => a.pricePerDay - b.pricePerDay);
@@ -155,7 +155,9 @@ export function CatalogBrowser({ initialCategory }: { initialCategory?: Category
           </div>
 
           {list.length === 0 ? (
-            <p className="rounded-2xl bg-slate-100 p-6 text-center text-sm text-slate-500">Không có món nào khớp. Thử bỏ bớt bộ lọc nhé.</p>
+            <p className="rounded-2xl bg-slate-100 p-6 text-center text-sm text-slate-500">
+              {query.trim() ? `Chưa có món nào khớp “${query.trim()}”. ` : "Không có món nào khớp. "}Thử từ khoá khác hoặc bỏ bớt bộ lọc nhé.
+            </p>
           ) : (
             <div className="grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-8">
               {list.map((item) => (

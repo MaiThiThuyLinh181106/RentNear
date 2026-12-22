@@ -89,8 +89,8 @@ export function DashboardTab({ now }: { now: number }) {
       </div>
 
       <p className="rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-800">
-        Số liệu mẫu mô phỏng 3 tháng đầu vận hành 4 trạm, cộng thêm {data.liveOrders} đơn thuê thử trên trình duyệt này (gắn nhãn
-        MỚI). Từ {formatDate(from)} đến {formatDate(to)}.
+        Số liệu mẫu mô phỏng 3 tháng đầu vận hành 4 trạm, cộng thêm {data.liveOrders} đơn khách thuê thử trên web (gắn nhãn
+        MỚI; đã nối database thì gồm đơn ở mọi máy). Từ {formatDate(from)} đến {formatDate(to)}.
       </p>
 
       {/* Chỉ số chính */}

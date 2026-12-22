@@ -5,6 +5,7 @@ import { stations } from "@/data/catalog";
 import { currentStation, useDemo, useHydrated } from "@/lib/stores/demo-store";
 import { MapPinIcon } from "@/components/ui/Icons";
 import { LockerArt } from "@/components/site/LockerArt";
+import { SearchBox } from "@/components/rent/SearchBox";
 
 /** Đầu trang chủ trên máy tính: câu chào, 2 nút chính, trạm đang chọn và tranh tủ thông minh. */
 export function DesktopHero() {
@@ -25,7 +26,8 @@ export function DesktopHero() {
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-600">
             Thuê máy hút bụi, lều cắm trại, máy chiếu và hơn 30 món khác từ tủ thông minh ở sảnh tòa nhà. Không mua, không chờ, trả xong là hoàn cọc.
           </p>
-          <div className="mt-8 flex gap-3">
+          <SearchBox className="mt-7 max-w-lg" />
+          <div className="mt-5 flex gap-3">
             <Link href="/thue" className="rounded-full bg-brand-600 px-6 py-3 font-semibold text-white shadow-lg shadow-brand-600/20 hover:bg-brand-700">
               Xem đồ cho thuê
             </Link>

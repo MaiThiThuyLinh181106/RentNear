@@ -19,7 +19,7 @@ export default function HomePage() {
       <IntroGuide />
 
       <main className="flex flex-col gap-6 pb-8 lg:gap-0 lg:pb-0">
-        {/* Điện thoại: đầu trang cyan và 3 bước nổi lên trên */}
+        {/* Điện thoại: đầu trang cyan có ô tìm kiếm, 3 bước nổi lên trên */}
         <div className="lg:hidden">
           <StationHero />
           <section className="relative z-10 -mt-14 px-4">
