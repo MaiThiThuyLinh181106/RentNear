@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatVND, getItem, getStation } from "@/data/catalog";
-import { setStation, STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/stores/demo-store";
+import { activeOrders, formatTime, isReserved, orderStationId, setStation, STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/stores/demo-store";
 import { stationSlots } from "@/lib/station";
 import { useOps } from "@/lib/stores/ops-store";
 import { LockerFlow } from "@/components/orders/LockerFlow";
@@ -28,6 +28,7 @@ export function ScanView({ lockerId, stationId }: { lockerId: number; stationId?
   }, [stationId, hydrated, state.stationId]);
   const [flow, setFlow] = useState<{ order: Order; mode: "pickup" | "return" } | null>(null);
   const [finished, setFinished] = useState(false);
+  const [now] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
 
   if (!hydrated) return <div className="flex-1" />;
 
@@ -35,6 +36,9 @@ export function ScanView({ lockerId, stationId }: { lockerId: number; stationId?
   if (!slot) return null;
   const item = slot.itemId ? getItem(slot.itemId) : undefined;
   const order = slot.order;
+  const reservation = activeOrders(state).find(
+    (o) => isReserved(o, now) && orderStationId(o) === station.id && o.lines.some((l) => l.lockerId === lockerId),
+  );
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4">
@@ -60,6 +64,13 @@ export function ScanView({ lockerId, stationId }: { lockerId: number; stationId?
           button="Mở ngăn lấy đồ"
           onClick={() => setFlow({ order, mode: "pickup" })}
         />
+      ) : null}
+
+      {reservation?.startAt ? (
+        <section className="rounded-2xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
+          <p className="font-semibold">Bạn đã đặt trước món ở ngăn này (đơn {reservation.code})</p>
+          <p className="mt-1">Tủ mở cho bạn từ {formatTime(reservation.startAt)}. Quay lại quét mã vào giờ đó để lấy đồ.</p>
+        </section>
       ) : null}
 
       {order && order.status === "picked_up" ? (

@@ -46,6 +46,8 @@ export type Order = {
   lateFee?: number;
   /** Lúc hệ thống coi đơn là mất đồ (quá hạn 3 ngày). */
   lostAt?: number;
+  /** Đặt trước: lúc khách được mở tủ lấy đồ. Không có nghĩa là thuê ngay. */
+  startAt?: number | null;
 };
 
 export type ClaimKind = "light" | "heavy" | "lost";
@@ -87,7 +89,8 @@ export type Tx = {
   note: string;
 };
 
-export type Draft = { itemIds: string[]; days: number; comboId: string | null };
+/** startAt: thời điểm nhận đồ khi đặt trước, null nếu thuê ngay. */
+export type Draft = { itemIds: string[]; days: number; comboId: string | null; startAt?: number | null };
 
 export type DemoState = {
   version: 1;
@@ -257,6 +260,35 @@ export function activeOrders(s: DemoState) {
   return s.orders.filter((o) => o.status === "paid" || o.status === "picked_up");
 }
 
+export const DAY = 86_400_000;
+
+/** Đơn đặt trước chưa tới giờ nhận đồ. */
+export function isReserved(o: Order, now: number) {
+  return o.status === "paid" && !!o.startAt && o.startAt > now;
+}
+
+/** Khoảng thời gian một đơn giữ ngăn tủ: từ lúc nhận (hoặc lúc đặt) tới hạn trả. Quá hạn thì vẫn giữ tới khi trả. */
+export function orderWindow(o: Order, now: number): [number, number] {
+  const start = o.startAt ?? o.pickedUpAt ?? o.createdAt;
+  let end = o.dueAt ?? Math.max(start, o.status === "paid" ? now : start) + o.days * DAY;
+  if (o.status === "picked_up" && end < now) end = now + DAY;
+  return [start, end];
+}
+
+/** Ngăn tủ bị giữ trong khoảng [from, to) tại một trạm. */
+function busyLockersBetween(s: DemoState, stationId: string, from: number, to: number) {
+  const now = Date.now();
+  return new Set(
+    activeOrders(s)
+      .filter((o) => orderStationId(o) === stationId)
+      .filter((o) => {
+        const [a, b] = orderWindow(o, now);
+        return a < to && b > from;
+      })
+      .flatMap((o) => o.lines.map((l) => l.lockerId)),
+  );
+}
+
 export function orderStationId(o: Order) {
   return o.stationId ?? stations[0].id;
 }
@@ -270,15 +302,15 @@ export function setStation(stationId: string) {
   update((s) => ({ ...s, stationId: getStation(stationId).id }));
 }
 
-/** Số chiếc còn có thể thuê tại một trạm (mặc định trạm đang chọn), theo các đơn của chính người xem. */
-export function available(s: DemoState, itemId: string, stationId: string = s.stationId) {
+/**
+ * Số chiếc còn có thể thuê tại một trạm (mặc định trạm đang chọn), theo các đơn của chính người xem.
+ * Không truyền thời gian thì tính cho lúc này; đặt trước thì truyền khoảng nhận đồ tới hạn trả.
+ */
+export function available(s: DemoState, itemId: string, stationId: string = s.stationId, from?: number, to?: number) {
   const item = getItem(itemId);
   if (!item) return 0;
-  const busyLockers = new Set(
-    activeOrders(s)
-      .filter((o) => orderStationId(o) === stationId)
-      .flatMap((o) => o.lines.map((l) => l.lockerId)),
-  );
+  const start = from ?? Date.now();
+  const busyLockers = busyLockersBetween(s, stationId, start, to ?? start + 1);
   const blocked = blockedLockers(readOps(), stationId);
   return initialLockers().filter((l) => l.itemId === itemId && !busyLockers.has(l.id) && !blocked.has(l.id)).length;
 }
@@ -403,6 +435,9 @@ export function quoteFor(s: DemoState, draft: Draft, now: number): Quote {
 
 // ---------- Hành động ----------
 
+/** Giờ nhận đồ sớm nhất và muộn nhất khi đặt trước. */
+export const RESERVE = { maxDaysAhead: 30, hours: [8, 10, 12, 14, 16, 18, 20] };
+
 export function setDraft(draft: Draft) {
   update((s) => ({ ...s, draft }));
 }
@@ -433,21 +468,32 @@ export function checkout(method: PayMethod, protection = false): PayResult {
   const q = quoteFor(s, draft, now);
   const protectionTotal = protection ? protectionFor(draft.itemIds) : 0;
   const payTotal = q.payTotal + protectionTotal;
+  const startAt = draft.startAt && draft.startAt > now ? draft.startAt : null;
+  if (startAt && startAt > now + RESERVE.maxDaysAhead * DAY) {
+    return { ok: false, error: `Chỉ đặt trước được trong vòng ${RESERVE.maxDaysAhead} ngày.` };
+  }
+  const from = startAt ?? now;
+  const to = from + q.days * DAY;
 
   for (const id of draft.itemIds) {
     const need = draft.itemIds.filter((x) => x === id).length;
-    if (available(s, id) < need) return { ok: false, error: `${getItem(id)?.name ?? "Món đồ"} vừa hết tại trạm.` };
+    if (available(s, id, s.stationId, from, to) < need) {
+      return {
+        ok: false,
+        error: startAt
+          ? `${getItem(id)?.name ?? "Món đồ"} đã kín lịch vào những ngày này. Hãy chọn ngày khác.`
+          : available(s, id) >= need
+            ? `${getItem(id)?.name ?? "Món đồ"} đã được đặt trước trong những ngày tới. Hãy bớt số ngày thuê.`
+            : `${getItem(id)?.name ?? "Món đồ"} vừa hết tại trạm.`,
+      };
+    }
   }
   if (method === "wallet" && s.wallet < payTotal) {
     return { ok: false, error: "Số dư Ví RentNear không đủ. Hãy nạp thêm tiền ảo hoặc chọn ZaloPay/MoMo." };
   }
 
-  // Chọn ngăn tủ đang chứa món đồ và chưa thuộc đơn nào đang hoạt động
-  const busyLockers = new Set(
-    activeOrders(s)
-      .filter((o) => orderStationId(o) === s.stationId)
-      .flatMap((o) => o.lines.map((l) => l.lockerId)),
-  );
+  // Chọn ngăn tủ đang chứa món đồ và còn trống trong suốt thời gian thuê
+  const busyLockers = busyLockersBetween(s, s.stationId, from, to);
   const blocked = blockedLockers(readOps(), s.stationId);
   const lockers = initialLockers();
   const lines: OrderLine[] = [];
@@ -477,11 +523,19 @@ export function checkout(method: PayMethod, protection = false): PayResult {
     pickupPhoto: null,
     returnPhoto: null,
     protectionTotal,
+    startAt,
   };
 
   const names = lines.map((l) => getItem(l.itemId)?.name).join(", ");
   const txs: Tx[] = [
-    { id: uid(), at: now, type: "payment", amount: -q.rentTotal, method, note: `Tiền thuê ${q.days} ngày · ${names}` },
+    {
+      id: uid(),
+      at: now,
+      type: "payment",
+      amount: -q.rentTotal,
+      method,
+      note: `${startAt ? `Đặt trước từ ${formatTime(startAt)}, thuê` : "Tiền thuê"} ${q.days} ngày · ${names}`,
+    },
     { id: uid(), at: now, type: "deposit_hold", amount: -q.depositTotal, method, note: `Tạm giữ cọc · đơn ${order.code}` },
   ];
   if (protectionTotal > 0) {
@@ -511,21 +565,22 @@ export function cancelOrder(orderId: string) {
       wallet: o.method === "wallet" ? s.wallet + refund : s.wallet,
       orders: s.orders.map((x) => (x.id === orderId ? { ...x, status: "cancelled" as const } : x)),
       txs: [
-        { id: uid(), at: now, type: "refund", amount: refund, method: o.method, note: `Hủy đơn ${o.code}, hoàn toàn bộ tiền đã trả` },
+        { id: uid(), at: now, type: "refund", amount: refund, method: o.method, note: `Hủy ${o.startAt && o.startAt > now ? "đơn đặt trước" : "đơn"} ${o.code}, hoàn toàn bộ tiền đã trả` },
         ...s.txs,
       ],
     };
   });
 }
 
+/** Lấy đồ. Đơn đặt trước chỉ mở tủ từ giờ nhận đã chọn, và thời gian thuê tính từ giờ đó. */
 export function confirmPickup(orderId: string, photo: Photo) {
   update((s) => {
     const now = Date.now();
     return {
       ...s,
       orders: s.orders.map((o) =>
-        o.id === orderId && o.status === "paid"
-          ? { ...o, status: "picked_up" as const, pickedUpAt: now, dueAt: now + o.days * 86_400_000, pickupPhoto: photo }
+        o.id === orderId && o.status === "paid" && !isReserved(o, now)
+          ? { ...o, status: "picked_up" as const, pickedUpAt: now, dueAt: (o.startAt ?? now) + o.days * DAY, pickupPhoto: photo }
           : o,
       ),
     };
@@ -688,6 +743,11 @@ export function formatTime(ts: number) {
 
 export function formatDate(ts: number) {
   return new Date(ts).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+/** Nhãn trạng thái, có tính đơn đặt trước chưa tới ngày nhận. */
+export function statusLabel(o: Order, now: number) {
+  return isReserved(o, now) ? "Đã đặt trước" : STATUS_LABEL[o.status];
 }
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {

@@ -6,10 +6,12 @@ import { formatVND, getItem, getStation, items, stations } from "@/data/catalog"
 import { allUsers, formatPhone, useAuth } from "@/lib/stores/auth-store";
 import {
   formatTime,
+  isReserved,
   METHOD_LABEL,
   orderStationId,
   readAllAccounts,
   STATUS_LABEL,
+  statusLabel,
   useDemo,
   type DemoState,
   type Order,
@@ -68,6 +70,9 @@ export function OperationsTab({ now }: { now: number }) {
     .filter((o) => o.status === "paid" || o.status === "picked_up")
     .reduce((n, o) => n + o.depositTotal, 0);
   const overdue = stationOrders.filter((o) => isOverdue(o, now));
+  const reservations = stationOrders
+    .filter((o) => isReserved(o, now))
+    .sort((a, b) => (a.startAt ?? 0) - (b.startAt ?? 0));
   const orders = filter === "all" ? stationOrders : stationOrders.filter((o) => o.status === filter);
   const slot = slotId === null ? null : (slots.find((x) => x.id === slotId) ?? null);
   const slotItem = slot?.itemId ? getItem(slot.itemId) : undefined;
@@ -189,7 +194,7 @@ export function OperationsTab({ now }: { now: number }) {
         <section className="flex flex-col gap-4">
           <div className="rounded-2xl bg-white p-4 shadow-sm">
             <h2 className="mb-2 font-semibold">Cần xử lý</h2>
-            {overdue.length === 0 && count("waiting") === 0 ? (
+            {overdue.length === 0 && count("waiting") === 0 && reservations.length === 0 ? (
               <p className="text-sm text-gray-500">Không có việc gì cần làm.</p>
             ) : (
               <ul className="space-y-2 text-sm">
@@ -199,12 +204,18 @@ export function OperationsTab({ now }: { now: number }) {
                   </li>
                 ))}
                 {stationOrders
-                  .filter((o) => o.status === "paid")
+                  .filter((o) => o.status === "paid" && !isReserved(o, now))
                   .map((o) => (
                     <li key={o.id} className="rounded-lg bg-amber-50 p-2 text-amber-900">
                       Đơn {o.code} đã thanh toán, đồ đang giữ ở ngăn #{o.lines.map((l) => l.lockerId).join(", #")}.
                     </li>
                   ))}
+                {reservations.map((o) => (
+                  <li key={o.id} className="rounded-lg bg-violet-50 p-2 text-violet-900">
+                    Đơn {o.code} đặt trước, khách nhận từ {o.startAt ? formatTime(o.startAt) : ""} ({o.days} ngày) ở ngăn #
+                    {o.lines.map((l) => l.lockerId).join(", #")}. Giữ đồ trong ngăn, đừng chuyển đi bảo dưỡng.
+                  </li>
+                ))}
               </ul>
             )}
           </div>
@@ -325,7 +336,7 @@ export function OperationsTab({ now }: { now: number }) {
 function OrderBadge({ order, now }: { order: Order; now: number }) {
   return (
     <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${ORDER_STYLE[order.status]}`}>
-      {isOverdue(order, now) ? "Quá hạn" : STATUS_LABEL[order.status]}
+      {isOverdue(order, now) ? "Quá hạn" : statusLabel(order, now)}
     </span>
   );
 }
