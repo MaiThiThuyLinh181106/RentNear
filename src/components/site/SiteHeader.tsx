@@ -6,13 +6,12 @@ import { formatVND, stations } from "@/data/catalog";
 import { currentUser, useAuth } from "@/lib/stores/auth-store";
 import { currentStation, useDemo, useHydrated } from "@/lib/stores/demo-store";
 import { BoxIcon, MapPinIcon, WalletIcon } from "@/components/ui/Icons";
+import { SearchBox } from "@/components/rent/SearchBox";
 
 const NAV = [
   { href: "/thue", label: "Đồ cho thuê", match: (p: string) => p.startsWith("/thue") || p.startsWith("/c/") || p.startsWith("/item/") },
   { href: "/#combo", label: "Combo", match: (p: string) => p.startsWith("/combo/") },
   { href: "/tram", label: "Tìm tủ", match: (p: string) => p.startsWith("/tram") },
-  { href: "/#cach-thue", label: "Cách thuê", match: () => false },
-  { href: "/chinh-sach", label: "Chính sách", match: () => false },
 ];
 
 /** Thanh menu ngang cho màn hình máy tính (trên điện thoại dùng thanh tiêu đề và thanh tab dưới). */
@@ -54,8 +53,10 @@ export function SiteHeader() {
             })}
           </nav>
 
+          <SearchBox className="w-64 xl:w-80" placeholder="Tìm đồ, ví dụ: may chieu" />
+
           <div className="ml-auto flex items-center gap-2 text-sm">
-            <Link href="/tram" className="flex max-w-56 items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 hover:border-brand-300" title="Đổi trạm">
+            <Link href="/tram" className="flex max-w-44 items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 hover:border-brand-300" title="Đổi trạm">
               <MapPinIcon className="size-4 shrink-0 text-brand-600" />
               <span className="truncate font-medium">{station.name}</span>
             </Link>
