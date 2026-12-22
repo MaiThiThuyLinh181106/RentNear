@@ -22,6 +22,7 @@ import { POLICY } from "@/data/policy";
 import { ClaimsPanel } from "@/components/rent/PolicyBits";
 import { getCombo } from "@/lib/pricing";
 import { LockerFlow } from "@/components/orders/LockerFlow";
+import { ExtendSheet } from "@/components/orders/ExtendSheet";
 import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 const STATUS_STYLE: Record<Order["status"], string> = {
@@ -126,6 +127,7 @@ function OrderCard({
   const items = order.lines.map((l) => getItem(l.itemId));
   const title = combo ? combo.name : items.map((i) => i?.name).join(", ");
   const reserved = isReserved(order, now);
+  const [extending, setExtending] = useState(false);
   const station = getStation(orderStationId(order));
 
   return (
@@ -215,9 +217,27 @@ function OrderCard({
       {order.status === "picked_up" && order.dueAt ? (
         <>
           <Reminder order={order} now={now} names={items.map((i) => i?.name).join(", ")} />
-          <button type="button" onClick={onReturn} className="mt-3 w-full rounded-full bg-brand-600 py-2.5 text-sm font-semibold text-white">
-            Trả đồ
-          </button>
+          {order.extensions?.length ? (
+            <p className="mt-2 text-xs text-gray-500">
+              Đã gia hạn {order.extensions.reduce((n, e) => n + e.days, 0)} ngày, thêm{" "}
+              {formatVND(order.extensions.reduce((n, e) => n + e.price, 0))} tiền thuê.
+            </p>
+          ) : null}
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={onReturn} className="flex-1 rounded-full bg-brand-600 py-2.5 text-sm font-semibold text-white">
+              Trả đồ
+            </button>
+            {order.dueAt > now ? (
+              <button
+                type="button"
+                onClick={() => setExtending(true)}
+                className="rounded-full border border-brand-600 px-4 py-2.5 text-sm font-semibold text-brand-700"
+              >
+                Gia hạn
+              </button>
+            ) : null}
+          </div>
+          {extending ? <ExtendSheet order={order} now={now} onClose={() => setExtending(false)} /> : null}
         </>
       ) : null}
 
@@ -274,8 +294,8 @@ function Reminder({ order, now, names }: { order: Order; now: number; names: str
     <div className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-900">
       <p className="font-semibold">🔔 Zalo OA · RentNear{left < 6 * 3_600_000 ? " · Sắp đến hạn" : ""}</p>
       <p className="mt-0.5">
-        Bạn đang thuê {names}. Nhớ trả vào tủ trước {formatTime(due)} để được hoàn cọc ngay nhé! Trả trễ tính phí theo ngày, trừ vào
-        cọc.
+        Bạn đang thuê {names}. Nhớ trả vào tủ trước {formatTime(due)} để được hoàn cọc ngay nhé! Cần dùng thêm thì bấm Gia hạn, trả trễ
+        tính phí theo ngày và trừ vào cọc.
       </p>
     </div>
   );

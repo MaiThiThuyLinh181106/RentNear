@@ -9,7 +9,7 @@ import { getItem, getStation, MEMBERSHIP, stations } from "@/data/catalog";
 import { currentUser, currentUserId, subscribeAuth, type User } from "@/lib/stores/auth-store";
 import { initialLockers } from "@/data/lockers";
 import { blockedLockers, readOps } from "@/lib/stores/ops-store";
-import { quote, type Quote } from "@/lib/pricing";
+import { MAX_DAYS, quote, type Quote } from "@/lib/pricing";
 import { isLost, lateDays as countLateDays, lateFee as computeLateFee, needsIdCheck, POLICY, protectionFee, type DamageLevel } from "@/data/policy";
 
 export type PayMethod = "zalopay" | "momo" | "wallet";
@@ -48,6 +48,8 @@ export type Order = {
   lostAt?: number;
   /** Đặt trước: lúc khách được mở tủ lấy đồ. Không có nghĩa là thuê ngay. */
   startAt?: number | null;
+  /** Các lần gia hạn khi đang thuê. */
+  extensions?: { at: number; days: number; price: number; method: PayMethod }[];
 };
 
 export type ClaimKind = "light" | "heavy" | "lost";
@@ -585,6 +587,68 @@ export function confirmPickup(orderId: string, photo: Photo) {
       ),
     };
   });
+}
+
+/** Gia hạn: tối đa tổng số ngày của một đơn (kể cả các lần gia hạn). */
+export const EXTEND = { maxTotalDays: 14 };
+
+/** Giá gia hạn thêm `extra` ngày: theo giá thuê ngày của các món (giá combo nếu đơn là combo), hội viên vẫn được giảm đồ Cao cấp. */
+export function extendQuote(s: DemoState, o: Order, extra: number, now: number) {
+  return quote({
+    itemIds: o.lines.map((l) => l.itemId),
+    days: extra,
+    comboId: o.comboId,
+    firstFree: false,
+    member: isMember(s, now),
+    memberRentalsLeft: 0,
+  });
+}
+
+/** Số ngày còn gia hạn được: chưa quá hạn, không vượt tổng ngày tối đa, không chồng lên lịch đặt trước. */
+export function maxExtendDays(s: DemoState, o: Order, now: number) {
+  if (o.status !== "picked_up" || !o.dueAt || o.dueAt <= now) return 0;
+  const limit = Math.min(MAX_DAYS, EXTEND.maxTotalDays - o.days);
+  let ok = 0;
+  for (let d = 1; d <= limit; d++) {
+    const busy = busyLockersBetween(s, orderStationId(o), o.dueAt, o.dueAt + d * DAY);
+    if (o.lines.some((l) => busy.has(l.lockerId))) break;
+    ok = d;
+  }
+  return ok;
+}
+
+export function extendOrder(orderId: string, extra: number, method: PayMethod): { ok: boolean; error?: string } {
+  const s = read();
+  const o = s.orders.find((x) => x.id === orderId);
+  const now = Date.now();
+  if (!o || o.status !== "picked_up" || !o.dueAt) return { ok: false, error: "Chỉ gia hạn được đơn đang thuê." };
+  if (o.dueAt <= now) return { ok: false, error: "Đơn đã quá hạn trả nên không gia hạn được nữa. Hãy trả đồ sớm để giảm phí trễ." };
+  if (extra < 1 || extra > maxExtendDays(s, o, now)) {
+    return { ok: false, error: "Không gia hạn được số ngày này: đã có người đặt trước hoặc vượt quá thời gian thuê tối đa." };
+  }
+  const q = extendQuote(s, o, extra, now);
+  if (method === "wallet" && s.wallet < q.rentTotal) return { ok: false, error: "Số dư Ví RentNear không đủ." };
+  const dueAt = o.dueAt + extra * DAY;
+  setState({
+    ...s,
+    wallet: method === "wallet" ? s.wallet - q.rentTotal : s.wallet,
+    orders: s.orders.map((x) =>
+      x.id === orderId
+        ? {
+            ...x,
+            dueAt,
+            days: x.days + extra,
+            rentTotal: x.rentTotal + q.rentTotal,
+            extensions: [...(x.extensions ?? []), { at: now, days: extra, price: q.rentTotal, method }],
+          }
+        : x,
+    ),
+    txs: [
+      { id: uid(), at: now, type: "payment", amount: -q.rentTotal, method, note: `Gia hạn ${extra} ngày · đơn ${o.code}, hạn mới ${formatTime(dueAt)}` },
+      ...s.txs,
+    ],
+  });
+  return { ok: true };
 }
 
 /** Trả đồ: hoàn cọc ngay (trừ phí trễ hạn nếu có). Hỏng đồ được nhân viên chấm sau và liên hệ bồi thường. */
