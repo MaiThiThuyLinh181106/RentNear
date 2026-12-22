@@ -19,6 +19,7 @@ import {
 } from "@/lib/stores/demo-store";
 import { useRouter } from "next/navigation";
 import { ClaimsPanel } from "@/components/rent/PolicyBits";
+import { NotifyToggle } from "@/components/reminders/NotifyToggle";
 
 /** Bước 4: tài khoản demo, gói Hội viên và nút làm lại demo. */
 export function AccountView() {
@@ -111,6 +112,8 @@ export function AccountView() {
       </section>
 
       {message ? <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-700">{message}</p> : null}
+
+      <NotifyToggle />
 
       <section className="divide-y divide-gray-100 rounded-2xl bg-white shadow-sm">
         <Link href="/wallet" className="flex items-center justify-between p-4 text-sm">

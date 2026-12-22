@@ -7,6 +7,7 @@ import { currentUser, useAuth } from "@/lib/stores/auth-store";
 import { currentStation, useDemo, useHydrated } from "@/lib/stores/demo-store";
 import { BoxIcon, MapPinIcon, WalletIcon } from "@/components/ui/Icons";
 import { SearchBox } from "@/components/rent/SearchBox";
+import { ReminderBell } from "@/components/reminders/ReminderBell";
 
 const NAV = [
   { href: "/thue", label: "Đồ cho thuê", match: (p: string) => p.startsWith("/thue") || p.startsWith("/c/") || p.startsWith("/item/") },
@@ -60,9 +61,10 @@ export function SiteHeader() {
               <MapPinIcon className="size-4 shrink-0 text-brand-600" />
               <span className="truncate font-medium">{station.name}</span>
             </Link>
-            <Link href="/orders" className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-ink">
-              <BoxIcon className="size-4" /> Đơn thuê
+            <Link href="/orders" className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-ink" title="Đơn thuê">
+              <BoxIcon className="size-4" /> <span className="hidden xl:inline">Đơn thuê</span>
             </Link>
+            <ReminderBell />
             <Link href="/wallet" className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-ink">
               <WalletIcon className="size-4" /> {hydrated ? formatVND(state.wallet) : "Ví"}
             </Link>
