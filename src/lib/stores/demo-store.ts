@@ -9,6 +9,7 @@ import { getItem, getStation, MEMBERSHIP, stations } from "@/data/catalog";
 import { currentUser, currentUserId, subscribeAuth, type User } from "@/lib/stores/auth-store";
 import { initialLockers } from "@/data/lockers";
 import { blockedLockers, readOps } from "@/lib/stores/ops-store";
+import { emitChange } from "@/lib/stores/changes";
 import { MAX_DAYS, quote, type Quote } from "@/lib/pricing";
 import { isLost, lateDays as countLateDays, lateFee as computeLateFee, needsIdCheck, POLICY, protectionFee, type DamageLevel } from "@/data/policy";
 
@@ -110,6 +111,8 @@ export type DemoState = {
   /** Tài khoản bị khoá (không thuê được) do chưa trả đồ quá 3 ngày. */
   lockedAt: number | null;
   lockReason: string | null;
+  /** Lần thay đổi gần nhất, để đồng bộ giữa các máy (bản mới hơn được giữ). */
+  updatedAt?: number;
 };
 
 export const START_BALANCE = 20_000_000;
@@ -165,7 +168,7 @@ function read(): DemoState {
   return cache;
 }
 
-/** Dữ liệu demo của mọi tài khoản trên trình duyệt này (cho trang quản trị). */
+/** Dữ liệu demo của mọi tài khoản trên trình duyệt này (cho trang quản trị). Có database thì gồm cả tài khoản ở máy khác. */
 export function readAllAccounts(): { userId: string; state: DemoState }[] {
   const out: { userId: string; state: DemoState }[] = [];
   try {
@@ -178,6 +181,28 @@ export function readAllAccounts(): { userId: string; state: DemoState }[] {
     // Bỏ qua.
   }
   return out;
+}
+
+// Đơn đang hoạt động của các tài khoản khác (cùng trình duyệt hoặc tải về từ database), để không xếp trùng ngăn tủ.
+let othersVersion = 0;
+let othersCache: { key: string; version: number; orders: Order[] } | null = null;
+
+function otherActiveOrders(): Order[] {
+  if (typeof window === "undefined") return [];
+  const me = storageKey();
+  if (othersCache && othersCache.key === me && othersCache.version === othersVersion) return othersCache.orders;
+  const orders = readAllAccounts()
+    .filter((a) => KEY_PREFIX + a.userId !== me)
+    .flatMap((a) => activeOrders(a.state));
+  othersCache = { key: me, version: othersVersion, orders };
+  return orders;
+}
+
+/** Ngăn tủ đang giữ đồ cho khách khác (đã thanh toán chờ lấy, hoặc đồ đang ở nhà khách). */
+export function lockerTakenByOther(stationId: string, lockerId: number, now: number) {
+  return otherActiveOrders().some(
+    (o) => orderStationId(o) === stationId && !isReserved(o, now) && o.lines.some((l) => l.lockerId === lockerId),
+  );
 }
 
 function persist(state: DemoState) {
@@ -201,9 +226,12 @@ function persist(state: DemoState) {
 }
 
 function setState(next: DemoState) {
-  cache = next;
-  persist(next);
+  const stamped = { ...next, updatedAt: Date.now() };
+  cache = stamped;
+  persist(stamped);
   listeners.forEach((l) => l());
+  const userId = currentUserId();
+  if (userId) emitChange({ kind: "account", userId });
 }
 
 export function update(fn: (s: DemoState) => DemoState) {
@@ -215,6 +243,9 @@ function subscribe(listener: () => void) {
   const onStorage = (e: StorageEvent) => {
     if (e.key === storageKey()) {
       cache = null;
+      listener();
+    } else if (e.key?.startsWith(KEY_PREFIX)) {
+      othersVersion++;
       listener();
     }
   };
@@ -277,11 +308,11 @@ export function orderWindow(o: Order, now: number): [number, number] {
   return [start, end];
 }
 
-/** Ngăn tủ bị giữ trong khoảng [from, to) tại một trạm. */
+/** Ngăn tủ bị giữ trong khoảng [from, to) tại một trạm, tính cả đơn của khách khác. */
 function busyLockersBetween(s: DemoState, stationId: string, from: number, to: number) {
   const now = Date.now();
   return new Set(
-    activeOrders(s)
+    [...activeOrders(s), ...otherActiveOrders()]
       .filter((o) => orderStationId(o) === stationId)
       .filter((o) => {
         const [a, b] = orderWindow(o, now);
@@ -710,14 +741,76 @@ export function updateAccount(userId: string, fn: (s: DemoState) => DemoState) {
   const key = KEY_PREFIX + userId;
   try {
     const cur = parse(window.localStorage.getItem(key));
-    const next = fn(cur);
-    if (next === cur) return;
+    const changed = fn(cur);
+    if (changed === cur) return;
+    const next = { ...changed, updatedAt: Date.now() };
     window.localStorage.setItem(key, JSON.stringify(next));
     if (key === cacheKey) cache = next;
+    othersVersion++;
+    emitChange({ kind: "account", userId });
   } catch {
     // Bỏ qua.
   }
   listeners.forEach((l) => l());
+}
+
+// ---------- Đồng bộ với database (src/lib/sync.ts) ----------
+
+/** Trạng thái demo đã lưu của một tài khoản (null nếu trình duyệt này chưa có). */
+export function readAccount(userId: string): DemoState | null {
+  try {
+    const raw = window.localStorage.getItem(KEY_PREFIX + userId);
+    return raw ? parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Đánh dấu tài khoản vừa đổi (ví dụ đổi hồ sơ) để lần đồng bộ sau gửi bản này lên. */
+export function touchAccount(userId: string) {
+  const cur = readAccount(userId);
+  if (!cur) return;
+  const next = { ...cur, updatedAt: Date.now() };
+  try {
+    window.localStorage.setItem(KEY_PREFIX + userId, JSON.stringify(next));
+  } catch {
+    return;
+  }
+  if (KEY_PREFIX + userId === cacheKey) cache = next;
+}
+
+/**
+ * Nhận bản tải về từ database nếu mới hơn bản trên máy. Ảnh chụp không gửi lên máy chủ,
+ * nên ảnh thật đang có trên máy này được giữ lại cho đúng đơn.
+ */
+export function applyRemoteAccount(userId: string, remote: DemoState, remoteAt: number): boolean {
+  const key = KEY_PREFIX + userId;
+  const local = readAccount(userId);
+  if (local && (local.updatedAt ?? 0) >= remoteAt) return false;
+  const photos = new Map((local?.orders ?? []).map((o) => [o.id, o]));
+  const merged: DemoState = {
+    ...parse(JSON.stringify(remote)),
+    updatedAt: remoteAt,
+    orders: (remote.orders ?? []).map((o) => {
+      const mine = photos.get(o.id);
+      return mine
+        ? {
+            ...o,
+            pickupPhoto: o.pickupPhoto === "sample" && mine.pickupPhoto ? mine.pickupPhoto : o.pickupPhoto,
+            returnPhoto: o.returnPhoto === "sample" && mine.returnPhoto ? mine.returnPhoto : o.returnPhoto,
+          }
+        : o;
+    }),
+  };
+  try {
+    window.localStorage.setItem(key, JSON.stringify(merged));
+  } catch {
+    return false;
+  }
+  if (key === cacheKey) cache = merged;
+  othersVersion++;
+  listeners.forEach((l) => l());
+  return true;
 }
 
 /** Áp dụng chính sách mất đồ cho mọi tài khoản (trang quản trị gọi khi mở). */

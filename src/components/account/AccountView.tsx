@@ -20,10 +20,12 @@ import {
 import { useRouter } from "next/navigation";
 import { ClaimsPanel } from "@/components/rent/PolicyBits";
 import { NotifyToggle } from "@/components/reminders/NotifyToggle";
+import { useSyncStatus } from "@/lib/sync";
 
 /** Bước 4: tài khoản demo, gói Hội viên và nút làm lại demo. */
 export function AccountView() {
   const state = useDemo();
+  const sync = useSyncStatus();
   const user = currentUser(useAuth());
   const hydrated = useHydrated();
   const router = useRouter();
@@ -153,7 +155,9 @@ export function AccountView() {
         </button>
       </div>
       <p className="text-center text-[11px] text-gray-400">
-        Dữ liệu demo chỉ lưu trên trình duyệt này. Mỗi tài khoản có ví và đơn thuê riêng.
+        {sync.mode === "on"
+          ? "Dữ liệu demo được đồng bộ lên máy chủ: đăng nhập ở máy khác vẫn thấy ví và đơn thuê. Ảnh chụp chỉ lưu trên máy này."
+          : "Dữ liệu demo chỉ lưu trên trình duyệt này. Mỗi tài khoản có ví và đơn thuê riêng."}
       </p>
     </main>
   );

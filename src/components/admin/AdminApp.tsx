@@ -8,6 +8,8 @@ import { LoginView } from "@/components/auth/LoginView";
 import { DashboardTab } from "./DashboardTab";
 import { MaintenanceTab } from "./MaintenanceTab";
 import { OperationsTab } from "./OperationsTab";
+import { pullAll, useSyncStatus } from "@/lib/sync";
+import { formatTime } from "@/lib/stores/demo-store";
 
 type Tab = "overview" | "operations" | "maintenance";
 
@@ -73,6 +75,7 @@ export function AdminApp() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2 text-sm">
+            <SyncBadge />
             <span className="hidden text-white/70 md:inline">{ADMIN_ACCOUNT.name}</span>
             <button type="button" onClick={adminLogout} className="rounded-full bg-white/10 px-3 py-1.5 hover:bg-white/20">
               Đăng xuất
@@ -87,5 +90,36 @@ export function AdminApp() {
         {tab === "maintenance" ? <MaintenanceTab now={now} /> : null}
       </main>
     </div>
+  );
+}
+
+/** Cho quản lý biết đang thấy dữ liệu của mọi máy (có database) hay chỉ của trình duyệt này. */
+function SyncBadge() {
+  const sync = useSyncStatus();
+  const text =
+    sync.mode === "on"
+      ? `Dữ liệu chung · ${sync.lastAt ? formatTime(sync.lastAt).split(" ")[0] : ""}`
+      : sync.mode === "off"
+        ? "Chỉ dữ liệu trên máy này"
+        : sync.mode === "error"
+          ? "Mất kết nối database"
+          : "Đang đồng bộ…";
+  const title =
+    sync.mode === "off"
+      ? "Chưa nối database Neon (thiếu hoặc sai DATABASE_URL trên Vercel), nên chỉ thấy đơn của khách trên trình duyệt này."
+      : "Bấm để tải dữ liệu mới nhất từ database";
+  return (
+    <button
+      type="button"
+      onClick={() => void pullAll()}
+      title={title}
+      className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs hover:bg-white/20"
+    >
+      <span
+        className={`size-2 rounded-full ${sync.mode === "on" ? "bg-emerald-400" : sync.mode === "error" ? "bg-rose-400" : sync.mode === "off" ? "bg-amber-300" : "bg-white/50"}`}
+        aria-hidden
+      />
+      {text}
+    </button>
   );
 }

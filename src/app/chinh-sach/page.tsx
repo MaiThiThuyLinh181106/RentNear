@@ -146,7 +146,8 @@ export default function PolicyPage() {
             theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Bạn đồng ý điều này khi tạo tài khoản.
           </p>
           <p className="mt-2 text-xs text-gray-500">
-            Bản demo: dữ liệu và ảnh chỉ lưu trên trình duyệt của bạn, không gửi lên máy chủ.
+            Bản demo: ảnh chụp chỉ lưu trên trình duyệt của bạn. Tên, số điện thoại và đơn thuê có thể được lưu trên máy chủ demo
+            để đăng nhập ở máy khác, nên bạn có thể dùng số điện thoại bất kỳ đúng định dạng.
           </p>
         </Section>
       </main>

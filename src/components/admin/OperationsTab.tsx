@@ -36,7 +36,7 @@ const ORDER_STYLE: Record<Order["status"], string> = {
 };
 
 /**
- * Tab Vận hành trạm: tủ 40 ngăn và đơn thuê của mọi tài khoản khách đã thuê thử trên trình duyệt này.
+ * Tab Vận hành trạm: tủ 40 ngăn và đơn thuê của mọi tài khoản khách (mọi máy khi đã nối database).
  * Chỉ quản lý mở được (trang quản trị yêu cầu đăng nhập tài khoản quản lý).
  */
 export function OperationsTab({ now }: { now: number }) {
@@ -122,7 +122,8 @@ export function OperationsTab({ now }: { now: number }) {
       </nav>
 
       <p className="mb-3 rounded-xl bg-brand-50 p-3 text-xs leading-relaxed text-brand-700">
-        Tủ và đơn ở đây lấy từ các tài khoản khách đã thuê thử trên trình duyệt này (không gồm số liệu mẫu). Ngăn đỏ là
+        Tủ và đơn ở đây lấy từ các tài khoản khách đã thuê thử trên web (không gồm số liệu mẫu). Đã nối database thì gồm
+        khách ở mọi máy, chưa nối thì chỉ khách trên trình duyệt này. Ngăn đỏ là
         ngăn đang sửa hoặc bị báo lỗi.
       </p>
 

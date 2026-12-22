@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatVND, getItem, getStation } from "@/data/catalog";
-import { activeOrders, formatTime, isReserved, orderStationId, setStation, STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/stores/demo-store";
+import { activeOrders, formatTime, isReserved, lockerTakenByOther, orderStationId, setStation, STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/stores/demo-store";
 import { stationSlots } from "@/lib/station";
 import { useOps } from "@/lib/stores/ops-store";
 import { LockerFlow } from "@/components/orders/LockerFlow";
@@ -36,6 +36,7 @@ export function ScanView({ lockerId, stationId }: { lockerId: number; stationId?
   if (!slot) return null;
   const item = slot.itemId ? getItem(slot.itemId) : undefined;
   const order = slot.order;
+  const taken = !order && lockerTakenByOther(station.id, lockerId, now);
   const reservation = activeOrders(state).find(
     (o) => isReserved(o, now) && orderStationId(o) === station.id && o.lines.some((l) => l.lockerId === lockerId),
   );
@@ -93,7 +94,16 @@ export function ScanView({ lockerId, stationId }: { lockerId: number; stationId?
         </section>
       ) : null}
 
-      {!order && item && !slot.blockedReason ? (
+      {taken ? (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-semibold">Món ở ngăn này đang có khách khác thuê</p>
+          <Link href="/" className="mt-2 block text-brand-700 underline">
+            Xem đồ đang có ở trạm
+          </Link>
+        </section>
+      ) : null}
+
+      {!order && !taken && item && !slot.blockedReason ? (
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="font-semibold">Món này đang có sẵn trong tủ</p>
           <p className="mt-1 text-sm text-gray-600">

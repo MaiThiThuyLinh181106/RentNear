@@ -6,6 +6,7 @@
  */
 
 import { useSyncExternalStore } from "react";
+import { emitChange } from "@/lib/stores/changes";
 
 /** Ảnh CCCD giả lập: ảnh chụp thật (data URL, đã thu nhỏ) hoặc "sample" khi dùng ảnh mẫu. */
 export type IdCard = { photo: string; at: number };
@@ -17,7 +18,7 @@ export type User = {
   createdAt: number;
   /** Lúc khách đồng ý điều khoản bồi thường và cho lưu SĐT, ảnh CCCD (Nghị định 13/2023/NĐ-CP). */
   consentAt?: number;
-  /** Ảnh CCCD, chỉ cần khi thuê món có giá trị trên 1 triệu. Chỉ lưu trên trình duyệt này. */
+  /** Ảnh CCCD, chỉ cần khi thuê món có giá trị trên 1 triệu. Ảnh chỉ lưu trên trình duyệt này, máy chủ chỉ biết đã xác minh. */
   idCard?: IdCard;
 };
 
@@ -143,6 +144,7 @@ export function register(name: string, phone: string, consent = true): User {
   const now = Date.now();
   const user: User = { id: uid(), name: name.trim(), phone, createdAt: now, consentAt: consent ? now : undefined };
   setState({ ...s, users: [...s.users, user], currentId: user.id, admin: false });
+  emitChange({ kind: "account", userId: user.id, profile: true });
   return user;
 }
 
@@ -150,6 +152,27 @@ function updateCurrent(fn: (u: User) => User) {
   const s = read();
   if (!s.currentId) return;
   setState({ ...s, users: s.users.map((u) => (u.id === s.currentId ? fn(u) : u)) });
+  emitChange({ kind: "account", userId: s.currentId, profile: true });
+}
+
+/** Hồ sơ tải về từ database (tài khoản tạo ở máy khác). Ảnh CCCD thật trên máy này được giữ lại. */
+export function applyRemoteUsers(remote: User[]) {
+  const s = read();
+  const byId = new Map(s.users.map((u) => [u.id, u]));
+  let changed = false;
+  for (const r of remote) {
+    const local = byId.get(r.id);
+    const merged: User = { ...r, idCard: local?.idCard && local.idCard.photo !== "sample" ? local.idCard : r.idCard };
+    if (!local || JSON.stringify(local) !== JSON.stringify(merged)) {
+      byId.set(r.id, merged);
+      changed = true;
+    }
+  }
+  if (changed) setState({ ...s, users: [...byId.values()] });
+}
+
+export function userById(id: string) {
+  return read().users.find((u) => u.id === id) ?? null;
 }
 
 /** Khách đồng ý điều khoản bồi thường và cho lưu dữ liệu (dùng cho tài khoản tạo trước khi có điều khoản). */

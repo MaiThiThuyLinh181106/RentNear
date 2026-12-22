@@ -105,10 +105,25 @@ Mở http://localhost:3000 (giao diện người dùng) và http://localhost:300
 
 Chưa có database thì app vẫn chạy bằng dữ liệu mẫu trong `src/data/catalog.ts`.
 
-Ví, đơn thuê, gói hội viên của người dùng thử được lưu ngay trên trình duyệt của họ (`src/lib/stores/demo-store.ts`),
-nên mỗi người có dữ liệu riêng và không cần database. Vào **Tài khoản → Làm lại demo** để bắt đầu lại.
+Ví, đơn thuê, gói hội viên của người dùng thử được lưu trên trình duyệt của họ (`src/lib/stores/demo-store.ts`).
+Vào **Tài khoản → Làm lại demo** để bắt đầu lại.
 
-## Kết nối database (Neon, miễn phí)
+## Dữ liệu dùng chung giữa các máy (Neon)
+
+Khi có biến môi trường `DATABASE_URL`, web tự đồng bộ tài khoản, đơn thuê và dữ liệu bảo trì lên database
+(`src/lib/sync.ts`, API ở `src/app/api/sync`). Nhờ vậy trang quản trị thấy đơn của khách ở mọi máy, khách đăng nhập
+được ở máy khác, và hai khách không thuê trùng một ngăn tủ. Bảng `demo_accounts` và `demo_ops` tự tạo ở lần gọi đầu,
+không cần chạy lệnh. Ảnh chụp (lúc lấy, trả đồ và CCCD) không gửi lên máy chủ, chỉ lưu trên máy đã chụp.
+Bản nào lưu sau cùng thì được giữ, nên một tài khoản mở cùng lúc trên hai máy có thể mất thao tác của máy lưu trước.
+API không có mật khẩu: ai biết địa chỉ đều đọc được tên và SĐT demo, vì vậy chỉ nên dùng số giả.
+
+Chưa có `DATABASE_URL` thì web chạy như cũ, mỗi trình duyệt một dữ liệu riêng.
+
+Trên Vercel: **Storage → Create Database → Neon** (chọn vùng Singapore), nối với project RentNear, Vercel tự thêm
+`DATABASE_URL`. Sau đó **Deployments → Redeploy** bản mới nhất. Trên trang quản trị, nhãn ở góc trên chuyển sang
+"Dữ liệu chung" là đã nối được.
+
+## Kết nối database cho bảng danh mục (tuỳ chọn)
 
 1. Tạo project tại https://console.neon.tech (chọn vùng Singapore cho gần Việt Nam).
 2. Sao chép `.env.example` thành `.env.local`, dán chuỗi kết nối vào `DATABASE_URL`.
@@ -153,12 +168,15 @@ src/
 │   ├── lockers.ts          cách xếp đồ vào 40 ngăn tủ
 │   └── seed-data.ts        sinh 3 tháng đơn thuê mẫu cho trang quản trị
 ├── lib/                    xử lý nghiệp vụ
-│   ├── stores/             dữ liệu lưu trên trình duyệt: tài khoản, đơn thuê và ví, vận hành trạm
+│   ├── stores/             dữ liệu lưu trên trình duyệt: tài khoản, đơn thuê và ví, vận hành trạm, nhắc việc
+│   ├── sync.ts             đồng bộ dữ liệu demo với database qua /api/sync
+│   ├── reminders.ts        nhắc trả đồ, nhận đồ đặt trước, bồi thường chưa trả
+│   ├── search.ts           tìm đồ theo tên, không cần gõ dấu
 │   ├── pricing.ts          tính tiền thuê, ưu đãi và tiền cọc
 │   ├── analytics.ts        doanh thu, chi phí, lợi nhuận và các chỉ số (chi phí ở COSTS)
 │   ├── station.ts          trạng thái ngăn tủ, khoảng cách đến trạm
 │   └── image.ts            thu nhỏ ảnh chụp
-└── db/                     schema database và kết nối (chưa bắt buộc)
+└── db/                     database: bảng dùng chung cho bản demo (demo-sync.ts), schema danh mục và kết nối
 public/qr/                  ảnh mã QR mở link demo
 scripts/seed.ts             nạp dữ liệu mẫu vào database
 ```

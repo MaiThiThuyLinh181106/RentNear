@@ -20,6 +20,7 @@ import {
   useAuth,
 } from "@/lib/stores/auth-store";
 import { useHydrated } from "@/lib/stores/demo-store";
+import { pullAccountByPhone, useSyncStatus } from "@/lib/sync";
 
 type Tab = "login" | "register";
 type Step = "form" | "otp";
@@ -50,6 +51,8 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
   const [code, setCode] = useState("");
   const [sentAt, setSentAt] = useState(0);
   const [clock, setClock] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const sync = useSyncStatus();
   const codeRef = useRef<HTMLInputElement>(null);
 
   const phone = normalizePhone(phoneInput);
@@ -69,9 +72,15 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
 
   const wait = Math.max(0, RESEND_SECONDS - Math.floor((clock - sentAt) / 1000));
 
-  function sendOtp(e?: React.FormEvent) {
+  async function sendOtp(e?: React.FormEvent) {
     e?.preventDefault();
     setError(null);
+    // Có database: tải tài khoản theo SĐT về trước, để đăng nhập được trên máy khác.
+    if (mode === "customer" && isValidPhone(phone) && !isAdminPhone(phone)) {
+      setChecking(true);
+      await pullAccountByPhone(phone);
+      setChecking(false);
+    }
     if (mode === "customer" && tab === "register" && name.trim().length < 2) return setError("Hãy nhập họ tên (ít nhất 2 chữ).");
     if (mode === "customer" && tab === "register" && !consent) return setError("Hãy đọc và đồng ý điều khoản thuê đồ để tạo tài khoản.");
     if (!isValidPhone(phone)) return setError("Số điện thoại chưa đúng. Ví dụ: 0912 345 678.");
@@ -80,7 +89,9 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
       return setError("Số này dành cho quản lý. Hãy dùng mục Đăng nhập dành cho quản lý ở cuối trang.");
     }
     if (mode === "customer" && tab === "login" && !findUserByPhone(phone)) {
-      return setError("Số này chưa có tài khoản trên trình duyệt này. Hãy chuyển sang Đăng ký.");
+      return setError(
+        sync.mode === "on" ? "Số này chưa có tài khoản. Hãy chuyển sang Đăng ký." : "Số này chưa có tài khoản trên trình duyệt này. Hãy chuyển sang Đăng ký.",
+      );
     }
     if (mode === "customer" && tab === "register" && findUserByPhone(phone)) {
       return setError("Số này đã có tài khoản. Hãy chuyển sang Đăng nhập.");
@@ -223,8 +234,12 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
 
               {error ? <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p> : null}
 
-              <button type="submit" className="rounded-full bg-brand-600 py-3.5 font-semibold text-white shadow-md shadow-brand-600/30 active:scale-[0.99]">
-                Nhận mã OTP
+              <button
+                type="submit"
+                disabled={checking}
+                className="rounded-full bg-brand-600 py-3.5 font-semibold text-white shadow-md shadow-brand-600/30 active:scale-[0.99] disabled:opacity-60"
+              >
+                {checking ? "Đang kiểm tra…" : "Nhận mã OTP"}
               </button>
 
               {isAdmin ? (
@@ -278,9 +293,18 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
         </section>
 
         <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-500 lg:mx-auto lg:max-w-md">
-          Bản demo: không gửi SMS thật, tài khoản chỉ lưu trên trình duyệt này.
-          <br />
-          Đổi máy hoặc trình duyệt khác thì cần đăng ký lại.
+          {sync.mode === "on" ? (
+            <>
+              Bản demo: không gửi SMS thật. Tên, số điện thoại và đơn thuê được lưu trên máy chủ demo để đăng nhập được ở máy khác,
+              nên bạn có thể dùng số bất kỳ đúng định dạng. Ảnh chụp chỉ lưu trên máy bạn.
+            </>
+          ) : (
+            <>
+              Bản demo: không gửi SMS thật, tài khoản chỉ lưu trên trình duyệt này.
+              <br />
+              Đổi máy hoặc trình duyệt khác thì cần đăng ký lại.
+            </>
+          )}
         </p>
 
         <div className="mt-auto pt-6 text-center text-xs lg:mt-6">
